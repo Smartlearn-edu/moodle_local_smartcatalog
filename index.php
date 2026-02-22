@@ -24,10 +24,17 @@ $PAGE->set_layout('columns2');
 require_login();
 require_capability('local/smartcatalog:view', $context);
 
+// Fetch categories for the filter
+$categories = \core_course_category::make_categories_list();
+$catoptions = [];
+foreach ($categories as $id => $name) {
+    $catoptions[] = ['id' => $id, 'name' => $name];
+}
+
+$templatecontext = [
+    'categories' => $catoptions
+];
+
 echo $OUTPUT->header();
-
-// Just a basic placeholder for now
-echo html_writer::tag('h2', get_string('pluginname', 'local_smartcatalog'));
-echo html_writer::tag('p', 'The Smart Catalog interface will go here. It will use mustache templates and AMD JS for dynamic loading.');
-
+echo $OUTPUT->render_from_template('local_smartcatalog/catalog', $templatecontext);
 echo $OUTPUT->footer();
