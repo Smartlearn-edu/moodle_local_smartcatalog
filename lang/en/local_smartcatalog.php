@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * English strings for local_smartcatalog
+ *
+ * @package    local_smartcatalog
+ * @copyright  2024 Your Name
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['pluginname'] = 'Smart Catalog';
+$string['smartcatalog:view'] = 'View Smart Catalog';
+$string['filter_by'] = 'Filter by';
+$string['search'] = 'Search';
+$string['type_teacher'] = 'Teacher';
+$string['type_course'] = 'Course';
+$string['subject'] = 'Subject';
+$string['category'] = 'Category';
+$string['no_of_students'] = 'Number of students';
+$string['level'] = 'Level';
+$string['has_certificate'] = 'Has Certificate';
