@@ -17,8 +17,8 @@ $PAGE->set_url(new moodle_url('/local/smartcatalog/index.php'));
 $PAGE->set_title(get_string('pluginname', 'local_smartcatalog'));
 $PAGE->set_heading(get_string('pluginname', 'local_smartcatalog'));
 
-// Force a two-column layout which is good for sidebar filters + main content.
-$PAGE->set_layout('columns2');
+// Set the page layout (standard includes headers/footers and blocks if any)
+$PAGE->set_pagelayout('standard');
 
 // Require login and check capabilities
 require_login();

@@ -63,6 +63,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             });
         }
 
+        // Load initial data
+        loadData();
     };
 
     return {
