@@ -72,12 +72,12 @@ class external extends external_api
                     'id' => $course->id,
                     'name' => \format_string($course->fullname, true, ['context' => $coursecontext]),
                     'description' => \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]),
-                    'imageurl' => $OUTPUT->image_url('i/course')->out() // Using generic icon as fallback for now
+                    'imageurl' => $OUTPUT->image_url('i/course')->out(false) // Using generic icon as fallback for now
                 ];
             }
         } else if ($params['type'] == 'teacher') {
             // Get users with teacher-like roles in any course
-            $sql = "SELECT DISTINCT u.id, u.firstname, u.lastname, u.description, u.descriptionformat, u.picture, u.email
+            $sql = "SELECT DISTINCT u.id
                     FROM {user} u
                     JOIN {role_assignments} ra ON ra.userid = u.id
                     JOIN {role} r ON r.id = ra.roleid
@@ -86,13 +86,18 @@ class external extends external_api
                     AND ctx.contextlevel = :contextcourse
                     AND u.deleted = 0 AND u.suspended = 0";
 
-            $users = $DB->get_records_sql($sql, ['contextcourse' => CONTEXT_COURSE]);
+            $userids = $DB->get_fieldset_sql($sql, ['contextcourse' => \CONTEXT_COURSE]);
+
+            $users = [];
+            if (!empty($userids)) {
+                $users = $DB->get_records_list('user', 'id', $userids);
+            }
 
             foreach ($users as $user) {
                 $usercontext = \context_user::instance($user->id);
                 $userpicture = new \user_picture($user);
                 $userpicture->size = 150;
-                $imageurl = $userpicture->get_url($PAGE, $OUTPUT)->out();
+                $imageurl = $userpicture->get_url($PAGE)->out(false);
 
                 $desc = '';
                 if ($user->description) {
