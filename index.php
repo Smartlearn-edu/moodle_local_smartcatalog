@@ -17,8 +17,9 @@ $PAGE->set_url(new moodle_url('/local/smartcatalog/index.php'));
 $PAGE->set_title(get_string('pluginname', 'local_smartcatalog'));
 $PAGE->set_heading(get_string('pluginname', 'local_smartcatalog'));
 
-// Set the page layout (standard includes headers/footers and blocks if any)
-$PAGE->set_pagelayout('standard');
+// Set the page layout to 'report' which often provides a full-width experience.
+$PAGE->set_pagelayout('report');
+$PAGE->add_body_class('smartcatalog-fullwidth');
 
 // Require login
 require_login();

@@ -1,5 +1,16 @@
+/* ── Layout Overrides for Full Width ── */
+body.smartcatalog-fullwidth #region-main-box,
+body.smartcatalog-fullwidth #region-main,
+body.smartcatalog-fullwidth .container {
+    max-width: 96% !important; /* Forces it to expand rather than staying clumped in the middle */
+    width: 100% !important;
+    flex: 0 0 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
 .local-smartcatalog-container {
-    padding: 20px;
+    padding: 30px;
     background-color: #f8f9fa;
     border-radius: 12px;
 }
@@ -26,11 +37,12 @@
 
 .sc-course-card, .sc-teacher-card {
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    box-shadow: 0 8px 30px 4px rgba(108, 99, 255, 0.5), 0 4px 10px rgba(0, 0, 0, 0.1); /* Very dark purple resting shadow */
 }
 
 .sc-course-card:hover, .sc-teacher-card:hover {
     transform: translateY(-8px);
-    box-shadow: 0 12px 24px rgba(0,0,0,0.1) !important;
+    box-shadow: 0 20px 50px 8px rgba(108, 99, 255, 0.75), 0 10px 20px rgba(0, 0, 0, 0.15) !important; /* Intense glowing hover shadow */
 }
 
 .sc-teacher-avatar {
@@ -216,6 +228,7 @@
     transform: translateX(10px);
     transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
     pointer-events: none;
+    box-shadow: 0 25px 60px 10px rgba(108, 99, 255, 0.8), 0 15px 30px rgba(0, 0, 0, 0.2); /* Massive glowing pop up shadow */
 }
 
 /* Arrow pointing left towards the card */
@@ -262,7 +275,7 @@
 /* Keep card elevated while popup is visible */
 .sc-course-card-wrapper:hover .sc-course-card {
     transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 15px 40px 6px rgba(108, 99, 255, 0.65), 0 8px 20px rgba(0, 0, 0, 0.1) !important;
 }
 
 .sc-popup-header {
