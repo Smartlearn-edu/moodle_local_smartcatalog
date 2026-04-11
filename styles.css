@@ -163,6 +163,26 @@
     pointer-events: auto;
 }
 
+/* Modifiers for when popup has to show on the left to avoid overflow */
+.sc-hover-popup.sc-popup-left {
+    left: auto;
+    right: 105%;
+    transform: translateX(-10px);
+}
+
+.sc-hover-popup.sc-popup-left::before {
+    left: auto;
+    right: -8px;
+    border-left: none;
+    border-bottom: none;
+    border-right: 1px solid #e9ecef;
+    border-top: 1px solid #e9ecef;
+}
+
+.sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-left {
+    transform: translateX(0);
+}
+
 /* Keep card elevated while popup is visible */
 .sc-course-card-wrapper:hover .sc-course-card {
     transform: translateY(-4px);

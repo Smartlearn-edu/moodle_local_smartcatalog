@@ -243,6 +243,30 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
 
             // Initial data load.
             loadData();
+
+            // Smart hover popup positioning.
+            $(document).on('mouseenter', '.sc-course-card-wrapper', function () {
+                var wrapper = $(this);
+                var popup = wrapper.find('.sc-hover-popup');
+                
+                if (popup.length === 0) {
+                    return;
+                }
+                
+                // Clear any previous left modifier to measure default right placement.
+                popup.removeClass('sc-popup-left');
+                
+                // Calculate position.
+                var rect = wrapper[0].getBoundingClientRect();
+                var wrapperWidth = wrapper.outerWidth();
+                var popupWidth = popup.outerWidth() || 320; // Fallback to 320px if not fully rendered yet.
+                var windowWidth = $(window).width();
+                
+                // If there's not enough space on the right (105% + popup width + 15px padding).
+                if ((rect.left + wrapperWidth + popupWidth + 15) > windowWidth) {
+                    popup.addClass('sc-popup-left');
+                }
+            });
         });
     };
 
