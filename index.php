@@ -20,9 +20,8 @@ $PAGE->set_heading(get_string('pluginname', 'local_smartcatalog'));
 // Set the page layout (standard includes headers/footers and blocks if any)
 $PAGE->set_pagelayout('standard');
 
-// Require login and check capabilities
+// Require login
 require_login();
-require_capability('local/smartcatalog:view', $context);
 
 // Fetch only top-level categories for the initial filter dropdown.
 $topcats = $DB->get_records('course_categories', ['parent' => 0, 'visible' => 1], 'sortorder ASC', 'id, name');
