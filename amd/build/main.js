@@ -158,6 +158,16 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
         var sortVal = $('#sc-sort-select').length ? $('#sc-sort-select').val() : 'newest';
         var hideEnrolled = $('#sc-hide-enrolled').length && $('#sc-hide-enrolled').is(':checked') ? 1 : 0;
 
+        var customFields = {};
+        $('.sc-cf-checkbox:checked').each(function() {
+            var fieldName = $(this).data('field');
+            var val = $(this).val();
+            if (!customFields[fieldName]) {
+                customFields[fieldName] = [];
+            }
+            customFields[fieldName].push(val);
+        });
+
         var request = {
             methodname: 'local_smartcatalog_get_items',
             args: {
@@ -166,7 +176,8 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                 search: searchVal,
                 teacherid: teacherId,
                 sort: sortVal,
-                hideenrolled: hideEnrolled
+                hideenrolled: hideEnrolled,
+                customfields: JSON.stringify(customFields)
             }
         };
 
@@ -258,6 +269,10 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
             });
 
             $('#sc-teacher-select, #sc-sort-select, #sc-hide-enrolled').on('change', function () {
+                loadData();
+            });
+
+            $(document).on('change', '.sc-cf-checkbox', function () {
                 loadData();
             });
 

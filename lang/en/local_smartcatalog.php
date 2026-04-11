@@ -30,3 +30,5 @@ $string['activities'] = 'Activities';
 $string['view_course'] = 'View Course';
 $string['last_updated'] = 'Last Updated';
 $string['what_you_will_learn'] = 'What you\'ll learn';
+$string['filter_customfields'] = 'Custom Field Filters';
+$string['filter_customfields_desc'] = 'Select the course custom fields you want to use as sidebar filters. Only fields of type Dropdown or Checkbox are available.';

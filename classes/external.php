@@ -32,11 +32,12 @@ class external extends external_api
             'search' => new external_value(\PARAM_RAW, 'Search keyword', \VALUE_DEFAULT, ''),
             'teacherid' => new external_value(\PARAM_INT, 'Teacher ID filter', \VALUE_DEFAULT, 0),
             'hideenrolled' => new external_value(\PARAM_INT, 'Hide enrolled', \VALUE_DEFAULT, 0),
-            'sort' => new external_value(\PARAM_ALPHA, 'Sorting', \VALUE_DEFAULT, 'newest')
+            'sort' => new external_value(\PARAM_ALPHA, 'Sorting', \VALUE_DEFAULT, 'newest'),
+            'customfields' => new external_value(\PARAM_RAW, 'JSON encoded custom field filters', \VALUE_DEFAULT, '')
         ]);
     }
 
-    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest')
+    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '')
     {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
@@ -46,7 +47,8 @@ class external extends external_api
             'search' => $search,
             'teacherid' => $teacherid,
             'hideenrolled' => $hideenrolled,
-            'sort' => $sort
+            'sort' => $sort,
+            'customfields' => $customfields
         ]);
 
         $context = context_system::instance();
@@ -119,6 +121,14 @@ class external extends external_api
 
             $courses = $DB->get_records_sql($sql, $sqlparams);
 
+            $cffilters = [];
+            if (!empty($params['customfields'])) {
+                $decoded = json_decode($params['customfields'], true);
+                if (is_array($decoded)) {
+                    $cffilters = $decoded;
+                }
+            }
+
             foreach ($courses as $course) {
                 if (!$course->visible && !\has_capability('moodle/course:viewhiddencourses', \context_course::instance($course->id))) {
                     continue;
@@ -169,13 +179,47 @@ class external extends external_api
                 // Format last updated date.
                 $lastupdated = userdate($course->timemodified, '%d %b %Y');
 
-                // Try to get "What you'll learn" / Skills from course custom fields.
+                // Load custom fields for filtering and displaying skills
                 $skillitems = [];
                 $hasskills = false;
+                $datas = [];
                 if (class_exists('\\core_customfield\\handler')) {
                     try {
                         $handler = \core_customfield\handler::get_handler('core_course', 'course');
                         $datas = $handler->get_instance_data($course->id);
+                        
+                        // Process Custom Field Filters exactly here before doing heavy processing.
+                        if (!empty($cffilters)) {
+                            $passed_all_filters = true;
+                            foreach ($cffilters as $filter_shortname => $filter_values) {
+                                if (empty($filter_values)) continue;
+                                
+                                $matched = false;
+                                foreach ($datas as $data) {
+                                    if ($data->get_field()->get('shortname') === $filter_shortname) {
+                                        $val = (string)$data->get_value(); // Checkbox sends 1/0 here
+                                        $exp = (string)trim(strip_tags((string)$data->export_value()));
+                                        $decoded = htmlspecialchars_decode($exp, ENT_QUOTES);
+                                        
+                                        foreach ($filter_values as $req) {
+                                            $req = (string)$req;
+                                            if ($val === $req || $exp === $req || $decoded === $req || htmlspecialchars_decode($req, ENT_QUOTES) === $decoded) {
+                                                $matched = true;
+                                                break 2;
+                                            }
+                                        }
+                                    }
+                                }
+                                if (!$matched) {
+                                    $passed_all_filters = false;
+                                    break;
+                                }
+                            }
+                            if (!$passed_all_filters) {
+                                continue; // Skip this course completely.
+                            }
+                        }
+
                         foreach ($datas as $data) {
                             $field = $data->get_field();
                             $shortname = strtolower($field->get('shortname'));
