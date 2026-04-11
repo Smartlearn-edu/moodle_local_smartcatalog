@@ -153,12 +153,20 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
         );
 
         var categoryId = getDeepestCategoryId();
+        var searchVal = $('#sc-search-input').length ? $('#sc-search-input').val().trim() : '';
+        var teacherId = $('#sc-teacher-select').length ? parseInt($('#sc-teacher-select').val(), 10) : 0;
+        var sortVal = $('#sc-sort-select').length ? $('#sc-sort-select').val() : 'newest';
+        var hideEnrolled = $('#sc-hide-enrolled').length && $('#sc-hide-enrolled').is(':checked') ? 1 : 0;
 
         var request = {
             methodname: 'local_smartcatalog_get_items',
             args: {
                 type: currentType,
-                categoryid: categoryId
+                categoryid: categoryId,
+                search: searchVal,
+                teacherid: teacherId,
+                sort: sortVal,
+                hideenrolled: hideEnrolled
             }
         };
 
@@ -239,6 +247,18 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 if (currentType === 'course') {
                     loadData();
                 }
+            });
+
+            var searchDebounce;
+            $('#sc-search-input').on('keyup', function () {
+                clearTimeout(searchDebounce);
+                searchDebounce = setTimeout(function () {
+                    loadData();
+                }, 400);
+            });
+
+            $('#sc-teacher-select, #sc-sort-select, #sc-hide-enrolled').on('change', function () {
+                loadData();
             });
 
             // Initial data load.

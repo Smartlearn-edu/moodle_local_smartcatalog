@@ -31,8 +31,25 @@ foreach ($topcats as $cat) {
     $topcategories[] = ['id' => (int)$cat->id, 'name' => format_string($cat->name)];
 }
 
+// Fetch all teachers for the teacher dropdown filter.
+$teachersql = "SELECT DISTINCT u.id, u.firstname, u.lastname
+               FROM {user} u
+               JOIN {role_assignments} ra ON ra.userid = u.id
+               JOIN {role} r ON r.id = ra.roleid
+               JOIN {context} ctx ON ctx.id = ra.contextid
+               WHERE r.shortname IN ('editingteacher', 'teacher') 
+               AND ctx.contextlevel = 50
+               AND u.deleted = 0 AND u.suspended = 0
+               ORDER BY u.firstname ASC, u.lastname ASC";
+$teacherrecords = $DB->get_records_sql($teachersql);
+$teachers = [];
+foreach ($teacherrecords as $t) {
+    $teachers[] = ['id' => $t->id, 'name' => fullname($t)];
+}
+
 $templatecontext = [
-    'topcategories' => $topcategories
+    'topcategories' => $topcategories,
+    'teachers' => $teachers
 ];
 
 echo $OUTPUT->header();

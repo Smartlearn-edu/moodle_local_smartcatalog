@@ -28,17 +28,25 @@ class external extends external_api
     {
         return new external_function_parameters([
             'type' => new external_value(\PARAM_ALPHA, 'Type of items to fetch (course or teacher)'),
-            'categoryid' => new external_value(\PARAM_INT, 'Category ID to filter by', \VALUE_DEFAULT, 0)
+            'categoryid' => new external_value(\PARAM_INT, 'Category ID to filter by', \VALUE_DEFAULT, 0),
+            'search' => new external_value(\PARAM_RAW, 'Search keyword', \VALUE_DEFAULT, ''),
+            'teacherid' => new external_value(\PARAM_INT, 'Teacher ID filter', \VALUE_DEFAULT, 0),
+            'hideenrolled' => new external_value(\PARAM_INT, 'Hide enrolled', \VALUE_DEFAULT, 0),
+            'sort' => new external_value(\PARAM_ALPHA, 'Sorting', \VALUE_DEFAULT, 'newest')
         ]);
     }
 
-    public static function get_items($type, $categoryid)
+    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest')
     {
-        global $DB, $CFG, $OUTPUT, $PAGE;
+        global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
         $params = self::validate_parameters(self::get_items_parameters(), [
             'type' => $type,
-            'categoryid' => $categoryid
+            'categoryid' => $categoryid,
+            'search' => $search,
+            'teacherid' => $teacherid,
+            'hideenrolled' => $hideenrolled,
+            'sort' => $sort
         ]);
 
         $context = context_system::instance();
@@ -68,6 +76,45 @@ class external extends external_api
                     $sql .= " AND c.category = :categoryid";
                     $sqlparams['categoryid'] = $params['categoryid'];
                 }
+            }
+
+            if (!empty($params['search'])) {
+                $sql .= " AND (" . $DB->sql_like('c.fullname', ':search1', false, false) . " OR " . $DB->sql_like('c.summary', ':search2', false, false) . ")";
+                $sqlparams['search1'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+                $sqlparams['search2'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+            }
+
+            if (!empty($params['teacherid'])) {
+                $sql .= " AND c.id IN (
+                    SELECT ctx.instanceid 
+                    FROM {role_assignments} ra 
+                    JOIN {context} ctx ON ctx.id = ra.contextid 
+                    WHERE ra.userid = :filterteacherid AND ctx.contextlevel = 50
+                )";
+                $sqlparams['filterteacherid'] = $params['teacherid'];
+            }
+
+            if (!empty($params['hideenrolled']) && isloggedin() && !isguestuser()) {
+                require_once($CFG->dirroot.'/course/lib.php');
+                require_once($CFG->libdir.'/enrollib.php');
+                $enrolledcourses = enrol_get_users_courses($USER->id, true, 'id');
+                if (!empty($enrolledcourses)) {
+                    $enrolledids = array_keys($enrolledcourses);
+                    list($notsql, $notparams) = $DB->get_in_or_equal($enrolledids, SQL_PARAMS_NAMED, 'notin_', false);
+                    $sql .= " AND c.id $notsql";
+                    $sqlparams = array_merge($sqlparams, $notparams);
+                }
+            }
+
+            // Apply sorting
+            if ($params['sort'] == 'az') {
+                $sql .= " ORDER BY c.fullname ASC";
+            } else if ($params['sort'] == 'za') {
+                $sql .= " ORDER BY c.fullname DESC";
+            } else if ($params['sort'] == 'popular') {
+                $sql .= " ORDER BY c.id DESC"; // We'll re-sort by enrollments in PHP
+            } else {
+                $sql .= " ORDER BY c.timemodified DESC";
             }
 
             $courses = $DB->get_records_sql($sql, $sqlparams);
@@ -221,6 +268,13 @@ class external extends external_api
                     'popupcontent' => $popupcontent,
                     'teachers' => $courseteachers
                 ];
+            }
+
+            // Post process PHP sorting if 'popular' was selected
+            if ($params['sort'] == 'popular') {
+                usort($items, function($a, $b) {
+                    return $b['enrolledcount'] <=> $a['enrolledcount'];
+                });
             }
         } else if ($params['type'] == 'teacher') {
             // Get users with teacher-like roles in any course

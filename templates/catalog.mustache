@@ -10,14 +10,49 @@
 
     <div class="sc-filters card p-3 mb-4 border-0 shadow-sm rounded-lg">
         <div id="sc-course-filters">
-            <div class="d-flex align-items-center flex-wrap sc-filter-row">
+            <div class="row mb-3">
+                <div class="col-md-3 mb-2">
+                    <label class="sc-filter-label font-weight-bold mb-1 d-block">Search</label>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-white border-right-0"><i class="fa fa-search text-muted"></i></span>
+                        </div>
+                        <input type="text" id="sc-search-input" class="form-control border-left-0 pl-0" placeholder="Find a course...">
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="sc-filter-label font-weight-bold mb-1 d-block">Teacher</label>
+                    <select id="sc-teacher-select" class="form-control custom-select">
+                        <option value="0">All Teachers</option>
+                        {{#teachers}}
+                            <option value="{{id}}">{{name}}</option>
+                        {{/teachers}}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="sc-filter-label font-weight-bold mb-1 d-block">Sort By</label>
+                    <select id="sc-sort-select" class="form-control custom-select">
+                        <option value="newest">Most Recent</option>
+                        <option value="popular">Most Popular</option>
+                        <option value="az">Name (A-Z)</option>
+                        <option value="za">Name (Z-A)</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-2 d-flex align-items-end pb-2">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" class="custom-control-input" id="sc-hide-enrolled">
+                        <label class="custom-control-label font-weight-bold text-muted pointer" for="sc-hide-enrolled" style="margin-top:2px;">Hide Enrolled</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center flex-wrap sc-filter-row border-top pt-3">
                 <div class="mr-3 d-flex align-items-center">
-                    <h5 class="m-0 font-weight-bold"><i class="fa fa-filter mr-2 text-primary"></i> {{#str}} filter_by, local_smartcatalog {{/str}}</h5>
+                    <h6 class="m-0 font-weight-bold text-muted"><i class="fa fa-folder-open-o mr-2"></i> Categories</h6>
                 </div>
 
                 <div class="sc-cascading-filters d-flex align-items-center flex-wrap" id="sc-cascading-filters">
                     <div class="sc-filter-group mr-3 mb-2" data-depth="0">
-                        <label class="sc-filter-label font-weight-bold mb-1 d-block">{{#str}} category, local_smartcatalog {{/str}}</label>
                         <select id="sc-category-select" class="form-control custom-select sc-category-dropdown" data-depth="0">
                             <option value="0">{{#str}} all_categories, local_smartcatalog {{/str}}</option>
                             {{#topcategories}}
