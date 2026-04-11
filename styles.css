@@ -44,13 +44,89 @@
     z-index: 2;
 }
 
-.sc-desc-clamp {
+.sc-card-img-container {
+    height: 180px;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    background-color: #f4f6f8;
+}
+
+.sc-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.sc-course-card:hover .sc-card-img {
+    transform: scale(1.05);
+}
+
+.sc-title-clamp {
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;  
     overflow: hidden;
+    height: 2.8em; /* Force height so the button strictly stays at same vertical height */
+    line-height: 1.4;
+    font-size: 1.1rem;
+}
+
+.sc-view-btn {
+    transition: all 0.2s ease;
+    border-width: 2px;
+    font-weight: 600;
+}
+
+.sc-view-btn:hover {
+    background-color: #6c63ff;
+    border-color: #6c63ff;
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(108, 99, 255, 0.2);
+}
+
+.sc-desc-container {
+    height: 80px;
+    overflow-y: auto;
     font-size: 0.9rem;
     line-height: 1.5;
+    padding-right: 5px;
+}
+
+.sc-desc-container::-webkit-scrollbar {
+    width: 4px;
+}
+.sc-desc-container::-webkit-scrollbar-track {
+    background: transparent; 
+}
+.sc-desc-container::-webkit-scrollbar-thumb {
+    background: #e0e0e0; 
+    border-radius: 4px;
+}
+.sc-desc-container::-webkit-scrollbar-thumb:hover {
+    background: #c0c0c0; 
+}
+
+.sc-teachers-container {
+    max-height: 110px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.sc-teachers-container::-webkit-scrollbar {
+    width: 4px;
+}
+.sc-teachers-container::-webkit-scrollbar-track {
+    background: transparent; 
+}
+.sc-teachers-container::-webkit-scrollbar-thumb {
+    background: #e0e0e0; 
+    border-radius: 4px;
+}
+.sc-teachers-container::-webkit-scrollbar-thumb:hover {
+    background: #c0c0c0; 
 }
 
 .custom-select {
