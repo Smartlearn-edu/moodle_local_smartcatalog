@@ -1,70 +1,249 @@
-define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Ajax, Templates, Config) {
-    var init = function () {
-        var currentType = 'course';
+define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], function ($, Ajax, Templates, Config, Str) {
 
-        $('.sc-tab-btn').on('click', function () {
-            $('.sc-tab-btn').removeClass('btn-primary').addClass('btn-outline-primary active text-muted');
-            $(this).removeClass('btn-outline-primary active text-muted').addClass('btn-primary');
+    var currentType = 'course';
+    var depthLabels = [];
 
-            currentType = $(this).data('type');
-
-            if (currentType === 'course') {
-                $('#sc-course-filters').fadeIn();
-                $('#sc-teacher-filters').hide();
-            } else {
-                $('#sc-course-filters').hide();
-                $('#sc-teacher-filters').fadeIn();
-            }
-
-            loadData();
+    /**
+     * Load the depth label strings once and cache them.
+     * @return {Promise}
+     */
+    function loadStrings() {
+        return Str.get_strings([
+            {key: 'subcategory', component: 'local_smartcatalog'},
+            {key: 'subsubcategory', component: 'local_smartcatalog'},
+            {key: 'all', component: 'local_smartcatalog'}
+        ]).then(function (strings) {
+            depthLabels = strings;
+            return;
         });
+    }
 
-        $('#sc-category-select').on('change', function () {
-            if (currentType === 'course') {
-                loadData();
+    /**
+     * Get the label for a dropdown at a given depth.
+     * @param {number} depth
+     * @return {string}
+     */
+    function getLabelForDepth(depth) {
+        if (depth === 1) {
+            return depthLabels[0] || 'Subcategory';
+        } else if (depth >= 2) {
+            return depthLabels[1] || 'Sub-subcategory';
+        }
+        return 'Category';
+    }
+
+    /**
+     * Get the "All" text for the default option.
+     * @return {string}
+     */
+    function getAllText() {
+        return depthLabels[2] || 'All';
+    }
+
+    /**
+     * Get the deepest selected category ID from all cascading dropdowns.
+     * @return {number}
+     */
+    function getDeepestCategoryId() {
+        var selects = $('#sc-cascading-filters .sc-category-dropdown');
+        var deepest = 0;
+        selects.each(function () {
+            var val = parseInt($(this).val(), 10);
+            if (val > 0) {
+                deepest = val;
             }
         });
+        return deepest;
+    }
 
-        function loadData() {
-            $('#sc-results-container').html('<div class="sc-loading text-center w-100 py-5"><i class="fa fa-spinner fa-spin fa-3x text-primary"></i></div>');
-
-            var categoryId = $('#sc-category-select').val() || 0;
-
-            var request = {
-                methodname: 'local_smartcatalog_get_items',
-                args: {
-                    type: currentType,
-                    categoryid: categoryId
-                }
-            };
-
-            Ajax.call([request])[0].done(function (response) {
-                var templateName = currentType === 'course' ? 'local_smartcatalog/course_card' : 'local_smartcatalog/teacher_card';
-
-                if (response.items.length === 0) {
-                    $('#sc-results-container').html('<div class="col-12 text-center py-5"><div class="text-muted"><i class="fa fa-search fa-3x mb-3"></i><h5>No results found.</h5><p>Try adjusting your filters.</p></div></div>');
-                    return;
-                }
-
-                // Add Moodle config so it can be used in templates
-                var templateData = {
-                    config: Config,
-                    items: response.items
-                };
-
-                Templates.render(templateName, templateData).done(function (html) {
-                    $('#sc-results-container').hide().html(html).fadeIn(300);
-                }).fail(function (ex) {
-                    console.error(ex);
+    /**
+     * Remove all subcategory dropdowns deeper than the given depth.
+     * @param {number} depth
+     */
+    function removeDeeper(depth) {
+        $('#sc-cascading-filters .sc-filter-group').each(function () {
+            if (parseInt($(this).data('depth'), 10) > depth) {
+                $(this).fadeOut(200, function () {
+                    $(this).remove();
                 });
-            }).fail(function (ex) {
-                console.error(ex);
-                $('#sc-results-container').html('<div class="alert alert-danger w-100 text-center"><i class="fa fa-exclamation-triangle"></i> Error loading data from server.</div>');
-            });
+            }
+        });
+    }
+
+    /**
+     * Fetch subcategories for a parentId and append a new dropdown.
+     * @param {number} parentId
+     * @param {number} depth
+     */
+    function loadSubcategories(parentId, depth) {
+        if (!parentId || parentId === 0) {
+            return;
         }
 
-        // Load initial data
-        loadData();
+        var request = {
+            methodname: 'local_smartcatalog_get_subcategories',
+            args: {categoryid: parentId}
+        };
+
+        Ajax.call([request])[0].done(function (response) {
+            if (!response.categories || response.categories.length === 0) {
+                // No subcategories – nothing to add.
+                return;
+            }
+
+            var label = getLabelForDepth(depth);
+            var allText = getAllText();
+
+            var $group = $('<div class="sc-filter-group mr-3 mb-2" data-depth="' + depth + '" style="display:none;"></div>');
+            var $label = $('<label class="sc-filter-label font-weight-bold mb-1 d-block"></label>').text(label);
+            var $select = $('<select class="form-control custom-select sc-category-dropdown" data-depth="' + depth + '"></select>');
+
+            $select.append($('<option></option>').val(0).text(allText));
+
+            $.each(response.categories, function (i, cat) {
+                $select.append($('<option></option>').val(cat.id).text(cat.name));
+            });
+
+            $group.append($label).append($select);
+
+            // Add a subtle arrow indicator between filter groups.
+            var $arrow = $('<div class="sc-filter-arrow mr-3 mb-2" data-depth="' + depth + '" style="display:none;">' +
+                '<i class="fa fa-chevron-right text-muted"></i></div>');
+
+            $('#sc-cascading-filters').append($arrow).append($group);
+
+            // Animate in.
+            $arrow.fadeIn(250);
+            $group.fadeIn(250);
+
+            // Bind change on this new select.
+            $select.on('change', function () {
+                var newDepth = parseInt($(this).data('depth'), 10);
+                var selectedId = parseInt($(this).val(), 10);
+
+                // Remove deeper levels.
+                removeDeeper(newDepth);
+                // Also remove deeper arrows.
+                $('#sc-cascading-filters .sc-filter-arrow').each(function () {
+                    if (parseInt($(this).data('depth'), 10) > newDepth) {
+                        $(this).remove();
+                    }
+                });
+
+                // Load subcategories if a category is selected.
+                if (selectedId > 0) {
+                    loadSubcategories(selectedId, newDepth + 1);
+                }
+
+                // Reload results.
+                loadData();
+            });
+        }).fail(function (ex) {
+            console.error('Error loading subcategories', ex);
+        });
+    }
+
+    /**
+     * Load course/teacher data for the current filter state.
+     */
+    function loadData() {
+        $('#sc-results-container').html(
+            '<div class="sc-loading text-center w-100 py-5">' +
+            '<i class="fa fa-spinner fa-spin fa-3x text-primary"></i></div>'
+        );
+
+        var categoryId = getDeepestCategoryId();
+
+        var request = {
+            methodname: 'local_smartcatalog_get_items',
+            args: {
+                type: currentType,
+                categoryid: categoryId
+            }
+        };
+
+        Ajax.call([request])[0].done(function (response) {
+            var templateName = currentType === 'course'
+                ? 'local_smartcatalog/course_card'
+                : 'local_smartcatalog/teacher_card';
+
+            if (response.items.length === 0) {
+                $('#sc-results-container').html(
+                    '<div class="col-12 text-center py-5">' +
+                    '<div class="text-muted">' +
+                    '<i class="fa fa-search fa-3x mb-3"></i>' +
+                    '<h5>No results found.</h5>' +
+                    '<p>Try adjusting your filters.</p>' +
+                    '</div></div>'
+                );
+                return;
+            }
+
+            var templateData = {
+                config: Config,
+                items: response.items
+            };
+
+            Templates.render(templateName, templateData).done(function (html) {
+                $('#sc-results-container').hide().html(html).fadeIn(300);
+            }).fail(function (ex) {
+                console.error(ex);
+            });
+        }).fail(function (ex) {
+            console.error(ex);
+            $('#sc-results-container').html(
+                '<div class="alert alert-danger w-100 text-center">' +
+                '<i class="fa fa-exclamation-triangle"></i> Error loading data from server.</div>'
+            );
+        });
+    }
+
+    var init = function () {
+        loadStrings().then(function () {
+
+            // Tab switching.
+            $('.sc-tab-btn').on('click', function () {
+                $('.sc-tab-btn').removeClass('btn-primary').addClass('btn-outline-primary active text-muted');
+                $(this).removeClass('btn-outline-primary active text-muted').addClass('btn-primary');
+
+                currentType = $(this).data('type');
+
+                if (currentType === 'course') {
+                    $('#sc-course-filters').fadeIn();
+                    $('#sc-teacher-filters').hide();
+                } else {
+                    $('#sc-course-filters').hide();
+                    $('#sc-teacher-filters').fadeIn();
+                }
+
+                loadData();
+            });
+
+            // Main category (depth 0) change handler.
+            $('#sc-category-select').on('change', function () {
+                var selectedId = parseInt($(this).val(), 10);
+
+                // Remove all sub-levels.
+                removeDeeper(0);
+                $('#sc-cascading-filters .sc-filter-arrow').each(function () {
+                    if (parseInt($(this).data('depth'), 10) > 0) {
+                        $(this).remove();
+                    }
+                });
+
+                // If a real category is selected, load its subcategories.
+                if (selectedId > 0) {
+                    loadSubcategories(selectedId, 1);
+                }
+
+                if (currentType === 'course') {
+                    loadData();
+                }
+            });
+
+            // Initial data load.
+            loadData();
+        });
     };
 
     return {

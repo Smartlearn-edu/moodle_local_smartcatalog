@@ -24,15 +24,15 @@ $PAGE->set_pagelayout('standard');
 require_login();
 require_capability('local/smartcatalog:view', $context);
 
-// Fetch categories for the filter
-$categories = \core_course_category::make_categories_list();
-$catoptions = [];
-foreach ($categories as $id => $name) {
-    $catoptions[] = ['id' => $id, 'name' => $name];
+// Fetch only top-level categories for the initial filter dropdown.
+$topcats = $DB->get_records('course_categories', ['parent' => 0, 'visible' => 1], 'sortorder ASC', 'id, name');
+$topcategories = [];
+foreach ($topcats as $cat) {
+    $topcategories[] = ['id' => (int)$cat->id, 'name' => format_string($cat->name)];
 }
 
 $templatecontext = [
-    'categories' => $catoptions
+    'topcategories' => $topcategories
 ];
 
 echo $OUTPUT->header();

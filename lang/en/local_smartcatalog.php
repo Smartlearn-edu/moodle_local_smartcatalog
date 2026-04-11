@@ -21,3 +21,7 @@ $string['category'] = 'Category';
 $string['no_of_students'] = 'Number of students';
 $string['level'] = 'Level';
 $string['has_certificate'] = 'Has Certificate';
+$string['subcategory'] = 'Subcategory';
+$string['subsubcategory'] = 'Sub-subcategory';
+$string['all'] = 'All';
+$string['all_categories'] = 'All Categories';

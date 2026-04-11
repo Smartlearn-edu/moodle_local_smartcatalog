@@ -18,5 +18,13 @@ $functions = [
         'description' => 'Get courses or teachers for smart catalog',
         'type'        => 'read',
         'ajax'        => true,
+    ],
+    'local_smartcatalog_get_subcategories' => [
+        'classname'   => 'local_smartcatalog\external',
+        'methodname'  => 'get_subcategories',
+        'classpath'   => 'local/smartcatalog/classes/external.php',
+        'description' => 'Get subcategories for a given parent category',
+        'type'        => 'read',
+        'ajax'        => true,
     ]
 ];
