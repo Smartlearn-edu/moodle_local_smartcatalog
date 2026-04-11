@@ -128,7 +128,7 @@ class external extends external_api
                 if (class_exists('\\core_customfield\\handler')) {
                     try {
                         $handler = \core_customfield\handler::get_handler('core_course', 'course');
-                        $datas = $handler->get_instance_data($course->id, true);
+                        $datas = $handler->get_instance_data($course->id);
                         foreach ($datas as $data) {
                             $field = $data->get_field();
                             $shortname = strtolower($field->get('shortname'));
@@ -136,8 +136,13 @@ class external extends external_api
                             if (strpos($shortname, 'skill') !== false ||
                                 strpos($shortname, 'learn') !== false ||
                                 strpos($shortname, 'objective') !== false) {
-                                $value = $data->export_value();
-                                $plainvalue = trim(strip_tags($value));
+                                
+                                $value = $data->get_value();
+                                if (empty($value)) {
+                                    $value = (string) $data->export_value();
+                                }
+                                
+                                $plainvalue = trim(strip_tags((string)$value));
                                 if (!empty($plainvalue)) {
                                     // Split the value into individual items (by newlines, <br>, or <li>).
                                     $rawhtml = $value;

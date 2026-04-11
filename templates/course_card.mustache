@@ -46,10 +46,6 @@
                 {{/activitycount}}
             </div>
 
-            <div class="sc-popup-desc mb-3">
-                <p class="text-dark font-weight-bold mb-0 sc-popup-desc-text">{{{description}}}</p>
-            </div>
-
             {{#hasskills}}
             <div class="sc-popup-skills">
                 <h6 class="sc-popup-skills-title font-weight-bold mb-2">
@@ -63,6 +59,11 @@
                     </li>
                     {{/skillitems}}
                 </ul>
+            </div>
+            {{/hasskills}}
+            {{^hasskills}}
+            <div class="sc-popup-desc">
+                <p class="text-muted mb-0 sc-popup-desc-text">{{{popupcontent}}}</p>
             </div>
             {{/hasskills}}
 
