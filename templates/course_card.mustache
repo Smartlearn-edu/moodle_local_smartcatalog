@@ -1,18 +1,77 @@
 {{#items}}
 <div class="col-md-6 col-lg-4 mb-4">
-    <div class="card h-100 sc-course-card border-0 shadow-sm rounded-lg overflow-hidden position-relative">
-        <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark">
-            <div class="sc-card-img text-center align-items-center d-flex justify-content-center bg-light">
-               <img src="{{imageurl}}" alt="{{name}}" class="img-fluid" style="max-height: 100%; object-fit: cover;">
+    <div class="sc-course-card-wrapper position-relative">
+        <div class="card h-100 sc-course-card border-0 shadow-sm rounded-lg overflow-hidden position-relative">
+            <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark">
+                <div class="sc-card-img text-center align-items-center d-flex justify-content-center bg-light">
+                   <img src="{{imageurl}}" alt="{{name}}" class="img-fluid" style="max-height: 100%; object-fit: cover;">
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title font-weight-bold mb-2">{{name}}</h5>
+                    <div class="card-text text-muted sc-desc-clamp">{{{description}}}</div>
+                </div>
+                <div class="card-footer bg-white border-0 mt-auto pb-3 text-center">
+                    <span class="btn btn-sm btn-outline-primary rounded-pill px-3">View Course</span>
+                </div>
+            </a>
+        </div>
+
+        {{! ── Hover popup with quick course details ── }}
+        <div class="sc-hover-popup shadow-lg rounded-lg">
+            <div class="sc-popup-header">
+                <h6 class="sc-popup-title font-weight-bold mb-1">{{name}}</h6>
+                {{#categoryname}}
+                <span class="sc-popup-badge badge">{{categoryname}}</span>
+                {{/categoryname}}
             </div>
-            <div class="card-body">
-                <h5 class="card-title font-weight-bold mb-2">{{name}}</h5>
-                <div class="card-text text-muted sc-desc-clamp">{{{description}}}</div>
+
+            <div class="sc-popup-meta">
+                {{#lastupdated}}
+                <div class="sc-popup-meta-item">
+                    <i class="fa fa-calendar-o"></i>
+                    <span>{{lastupdated}}</span>
+                </div>
+                {{/lastupdated}}
+                {{#enrolledcount}}
+                <div class="sc-popup-meta-item">
+                    <i class="fa fa-users"></i>
+                    <span>{{enrolledcount}} {{#str}} enrolled_students, local_smartcatalog {{/str}}</span>
+                </div>
+                {{/enrolledcount}}
+                {{#activitycount}}
+                <div class="sc-popup-meta-item">
+                    <i class="fa fa-puzzle-piece"></i>
+                    <span>{{activitycount}} {{#str}} activities, local_smartcatalog {{/str}}</span>
+                </div>
+                {{/activitycount}}
             </div>
-            <div class="card-footer bg-white border-0 mt-auto pb-3 text-center">
-                <span class="btn btn-sm btn-outline-primary rounded-pill px-3">View Course</span>
+
+            <div class="sc-popup-desc mb-3">
+                <p class="text-dark font-weight-bold mb-0 sc-popup-desc-text">{{{description}}}</p>
             </div>
-        </a>
+
+            {{#hasskills}}
+            <div class="sc-popup-skills">
+                <h6 class="sc-popup-skills-title font-weight-bold mb-2">
+                    <i class="fa fa-lightbulb-o mr-1"></i> {{#str}} what_you_will_learn, local_smartcatalog {{/str}}
+                </h6>
+                <ul class="sc-popup-skills-list list-unstyled mb-0">
+                    {{#skillitems}}
+                    <li class="sc-popup-skill-item">
+                        <i class="fa fa-check-circle"></i>
+                        <span>{{text}}</span>
+                    </li>
+                    {{/skillitems}}
+                </ul>
+            </div>
+            {{/hasskills}}
+
+            <div class="sc-popup-action text-center mt-3">
+                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-primary btn-block rounded-pill sc-popup-btn">
+                    <i class="fa fa-eye mr-1"></i> {{#str}} view_course, local_smartcatalog {{/str}}
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 {{/items}}

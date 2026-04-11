@@ -118,3 +118,188 @@
 .sc-filter-arrow .fa {
     color: #adb5bd;
 }
+
+/* ── Course card hover popup ───────────────────────────────── */
+
+.sc-course-card-wrapper {
+    position: relative;
+}
+
+.sc-hover-popup {
+    position: absolute;
+    top: 0;
+    left: 105%;
+    width: 320px;
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 20px;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(10px);
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    pointer-events: none;
+}
+
+/* Arrow pointing left towards the card */
+.sc-hover-popup::before {
+    content: '';
+    position: absolute;
+    top: 30px;
+    left: -8px;
+    width: 14px;
+    height: 14px;
+    background: #ffffff;
+    border-left: 1px solid #e9ecef;
+    border-bottom: 1px solid #e9ecef;
+    transform: rotate(45deg);
+}
+
+.sc-course-card-wrapper:hover .sc-hover-popup {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    pointer-events: auto;
+}
+
+/* Keep card elevated while popup is visible */
+.sc-course-card-wrapper:hover .sc-course-card {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
+}
+
+.sc-popup-header {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.sc-popup-title {
+    font-size: 1rem;
+    color: #212529;
+    line-height: 1.4;
+    margin-bottom: 6px !important;
+}
+
+.sc-popup-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #6c63ff 0%, #9b59b6 100%);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+}
+
+.sc-popup-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.sc-popup-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: #555;
+}
+
+.sc-popup-meta-item .fa {
+    width: 16px;
+    text-align: center;
+    color: #6c63ff;
+    font-size: 0.9rem;
+}
+
+.sc-popup-desc {
+    max-height: 100px;
+    overflow: hidden;
+    position: relative;
+}
+
+.sc-popup-desc-text {
+    font-size: 0.84rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sc-popup-btn {
+    font-weight: 600;
+    padding: 8px 20px;
+    font-size: 0.9rem;
+    background: linear-gradient(135deg, #6c63ff 0%, #9b59b6 100%);
+    border: none;
+    transition: all 0.2s ease;
+}
+
+.sc-popup-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(108, 99, 255, 0.35);
+    background: linear-gradient(135deg, #5a52d5 0%, #8e44ad 100%);
+}
+
+/* ── Skills / What you'll learn ────────────────────────────── */
+
+.sc-popup-skills {
+    max-height: 160px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.sc-popup-skills::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sc-popup-skills::-webkit-scrollbar-thumb {
+    background: #d0d0d0;
+    border-radius: 4px;
+}
+
+.sc-popup-skills-title {
+    font-size: 0.85rem;
+    color: #333;
+    display: flex;
+    align-items: center;
+}
+
+.sc-popup-skills-title .fa {
+    color: #f0ad4e;
+    font-size: 1rem;
+}
+
+.sc-popup-skills-list {
+    padding-left: 0;
+}
+
+.sc-popup-skill-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #444;
+}
+
+.sc-popup-skill-item .fa {
+    color: #28a745;
+    margin-top: 2px;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+}
+
+/* ── Responsive: hide popup on smaller screens, show on tap instead ── */
+@media (max-width: 992px) {
+    .sc-hover-popup {
+        display: none !important;
+    }
+}

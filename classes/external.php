@@ -47,7 +47,7 @@ class external extends external_api
         $items = [];
 
         if ($params['type'] == 'course') {
-            $sql = "SELECT c.id, c.fullname, c.summary, c.visible 
+            $sql = "SELECT c.id, c.fullname, c.summary, c.visible, c.timemodified, c.category
                     FROM {course} c 
                     WHERE c.id != :siteid";
             $sqlparams = ['siteid' => SITEID];
@@ -101,11 +101,96 @@ class external extends external_api
                     $imageurl = $OUTPUT->image_url('i/course')->out(false);
                 }
 
+                // Get enrolled student count.
+                $enrolledcount = \count_enrolled_users($coursecontext);
+
+                // Get number of activities in the course.
+                $activitycount = $DB->count_records_sql(
+                    "SELECT COUNT(cm.id) FROM {course_modules} cm WHERE cm.course = :courseid AND cm.deletioninprogress = 0",
+                    ['courseid' => $course->id]
+                );
+
+                // Get category name.
+                $categoryname = '';
+                if (!empty($course->category)) {
+                    $cat = $DB->get_record('course_categories', ['id' => $course->category], 'name', IGNORE_MISSING);
+                    if ($cat) {
+                        $categoryname = format_string($cat->name);
+                    }
+                }
+
+                // Format last updated date.
+                $lastupdated = userdate($course->timemodified, '%d %b %Y');
+
+                // Try to get "What you'll learn" / Skills from course custom fields.
+                $skillitems = [];
+                $hasskills = false;
+                if (class_exists('\\core_customfield\\handler')) {
+                    try {
+                        $handler = \core_customfield\handler::get_handler('core_course', 'course');
+                        $datas = $handler->get_instance_data($course->id, true);
+                        foreach ($datas as $data) {
+                            $field = $data->get_field();
+                            $shortname = strtolower($field->get('shortname'));
+                            // Look for fields related to skills/learning objectives.
+                            if (strpos($shortname, 'skill') !== false ||
+                                strpos($shortname, 'learn') !== false ||
+                                strpos($shortname, 'objective') !== false) {
+                                $value = $data->export_value();
+                                $plainvalue = trim(strip_tags($value));
+                                if (!empty($plainvalue)) {
+                                    // Split the value into individual items (by newlines, <br>, or <li>).
+                                    $rawhtml = $value;
+                                    // Extract <li> items if present.
+                                    if (preg_match_all('/<li[^>]*>(.*?)<\/li>/si', $rawhtml, $matches)) {
+                                        foreach ($matches[1] as $item) {
+                                            $clean = trim(strip_tags($item));
+                                            if (!empty($clean)) {
+                                                $skillitems[] = ['text' => $clean];
+                                            }
+                                        }
+                                    } else {
+                                        // Split by newlines or <br> tags.
+                                        $lines = preg_split('/(<br\s*\/?>|\n|\r\n)/', strip_tags($rawhtml, '<br>'), -1, PREG_SPLIT_NO_EMPTY);
+                                        foreach ($lines as $line) {
+                                            $clean = trim(strip_tags($line));
+                                            // Remove bullet chars like •, -, *.
+                                            $clean = ltrim($clean, '•·\-\*– ');
+                                            $clean = trim($clean);
+                                            if (!empty($clean)) {
+                                                $skillitems[] = ['text' => $clean];
+                                            }
+                                        }
+                                    }
+                                    $hasskills = !empty($skillitems);
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (\Exception $e) {
+                        // Silently fail if custom fields not available.
+                        debugging('SmartCatalog: Error reading custom fields - ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    }
+                }
+
+                // Popup content: use skills if available, otherwise fallback to summary.
+                $popupcontent = '';
+                if (!$hasskills) {
+                    $popupcontent = \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]);
+                }
+
                 $items[] = [
                     'id' => $course->id,
                     'name' => \format_string($course->fullname, true, ['context' => $coursecontext]),
                     'description' => \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]),
-                    'imageurl' => $imageurl
+                    'imageurl' => $imageurl,
+                    'enrolledcount' => $enrolledcount,
+                    'lastupdated' => $lastupdated,
+                    'activitycount' => $activitycount,
+                    'categoryname' => $categoryname,
+                    'hasskills' => $hasskills,
+                    'skillitems' => $skillitems,
+                    'popupcontent' => $popupcontent
                 ];
             }
         } else if ($params['type'] == 'teacher') {
@@ -157,7 +242,20 @@ class external extends external_api
                     'id' => new external_value(\PARAM_INT, 'ID of the item'),
                     'name' => new external_value(\PARAM_RAW, 'Name of the item'),
                     'description' => new external_value(\PARAM_RAW, 'Description'),
-                    'imageurl' => new external_value(\PARAM_URL, 'Image URL')
+                    'imageurl' => new external_value(\PARAM_URL, 'Image URL'),
+                    'enrolledcount' => new external_value(\PARAM_INT, 'Number of enrolled students', \VALUE_OPTIONAL),
+                    'lastupdated' => new external_value(\PARAM_RAW, 'Last updated date', \VALUE_OPTIONAL),
+                    'activitycount' => new external_value(\PARAM_INT, 'Number of activities', \VALUE_OPTIONAL),
+                    'categoryname' => new external_value(\PARAM_RAW, 'Category name', \VALUE_OPTIONAL),
+                    'hasskills' => new external_value(\PARAM_BOOL, 'Whether skills/what you will learn is available', \VALUE_OPTIONAL),
+                    'skillitems' => new external_multiple_structure(
+                        new external_single_structure([
+                            'text' => new external_value(\PARAM_RAW, 'Skill item text')
+                        ]),
+                        'List of skill items',
+                        \VALUE_OPTIONAL
+                    ),
+                    'popupcontent' => new external_value(\PARAM_RAW, 'Popup content (summary fallback)', \VALUE_OPTIONAL)
                 ])
             )
         ]);
