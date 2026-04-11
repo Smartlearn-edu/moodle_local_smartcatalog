@@ -53,47 +53,50 @@ $templatecontext = [
     'customfield_filters' => []
 ];
 
-// Fetch enabled custom fields for filtering
+// Fetch enabled custom fields for filtering using core API
 $selectedfields = get_config('local_smartcatalog', 'filter_customfields');
-if (!empty($selectedfields)) {
-    $selected_shortnames = explode(',', $selectedfields);
-    list($insql, $inparams) = $DB->get_in_or_equal($selected_shortnames, SQL_PARAMS_NAMED, 'cf_');
-    
-    $sql = "SELECT f.id, f.name, f.shortname, f.type, f.configdata
-            FROM {customfield_field} f
-            JOIN {customfield_category} c ON c.id = f.categoryid
-            WHERE c.component = 'core_course' AND c.area = 'course'
-            AND f.shortname $insql
-            ORDER BY c.sortorder ASC, f.sortorder ASC";
-            
-    if ($fields = $DB->get_records_sql($sql, $inparams)) {
-        foreach ($fields as $field) {
-            $options = [];
-            $config = json_decode($field->configdata);
-            
-            if ($field->type == 'select' && !empty($config->options)) {
-                $opts = preg_split("/\r\n|\n|\r/", $config->options);
-                foreach ($opts as $opt) {
-                    $opt = trim($opt);
-                    if ($opt !== '') {
-                        $options[] = ['value' => htmlspecialchars($opt, ENT_QUOTES), 'label' => $opt];
+if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
+    $selected_shortnames = explode(',', $selectedfields); // Moodle saves multiselect as comma-separated string
+    try {
+        $handler = \core_customfield\handler::get_handler('core_course', 'course');
+        $categories = $handler->get_categories_with_fields();
+        
+        foreach ($categories as $cat) {
+            foreach ($cat->get_fields() as $field) {
+                $shortname = $field->get('shortname');
+                if (in_array($shortname, $selected_shortnames)) {
+                    $type = $field->get('type');
+                    $options = [];
+                    
+                    if ($type === 'select' || $type === 'multivalue') {
+                        $config = $field->get('configdata');
+                        $configdata = is_string($config) ? json_decode($config) : (object)$config;
+                        if (!empty($configdata->options)) {
+                            $opts = preg_split("/\r\n|\n|\r/", $configdata->options);
+                            foreach ($opts as $opt) {
+                                $opt = trim($opt);
+                                if ($opt !== '') {
+                                    $options[] = ['value' => htmlspecialchars($opt, ENT_QUOTES), 'label' => $opt];
+                                }
+                            }
+                        }
+                    } else if ($type === 'checkbox') {
+                        $options[] = ['value' => '1', 'label' => 'Yes'];
+                        $options[] = ['value' => '0', 'label' => 'No']; 
+                    }
+                    
+                    if (!empty($options)) {
+                        $templatecontext['customfield_filters'][] = [
+                            'shortname' => $shortname,
+                            'name' => format_string($field->get('name')),
+                            'options' => $options
+                        ];
                     }
                 }
-            } else if ($field->type == 'checkbox') {
-                $options[] = ['value' => '1', 'label' => 'Yes'];
-                // Moodle checkbox custom fields store '0' explicitly when unchecked in some cases, or nothing.
-                // We'll let users filter explicitly for 1. Filtering for 0 can be tricky with left joins, but we'll try.
-                $options[] = ['value' => '0', 'label' => 'No']; 
-            }
-            
-            if (!empty($options)) {
-                $templatecontext['customfield_filters'][] = [
-                    'shortname' => $field->shortname,
-                    'name' => format_string($field->name),
-                    'options' => $options
-                ];
             }
         }
+    } catch (\Exception $e) {
+        // Suppress
     }
 }
 

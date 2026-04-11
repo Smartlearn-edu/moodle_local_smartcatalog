@@ -4,19 +4,22 @@ defined('MOODLE_INTERNAL') || die();
 if ($hassiteconfig) {
     $settings = new admin_settingpage('local_smartcatalog', get_string('pluginname', 'local_smartcatalog'));
     
-    // Get custom fields of type select or checkbox
+    // Get custom fields of type select or checkbox using core API
     $customfields = [];
-    global $DB;
-    if ($DB->get_manager()->table_exists('customfield_field')) {
-        $sql = "SELECT f.id, f.name, f.shortname, f.type 
-                FROM {customfield_field} f
-                JOIN {customfield_category} c ON c.id = f.categoryid
-                WHERE c.component = 'core_course' AND c.area = 'course'
-                AND f.type IN ('select', 'checkbox')";
-        if ($fields = $DB->get_records_sql($sql)) {
-            foreach ($fields as $field) {
-                $customfields[$field->shortname] = format_string($field->name) . ' (' . $field->type . ')';
+    if (class_exists('\\core_customfield\\handler')) {
+        try {
+            $handler = \core_customfield\handler::get_handler('core_course', 'course');
+            $categories = $handler->get_categories_with_fields();
+            foreach ($categories as $cat) {
+                foreach ($cat->get_fields() as $field) {
+                    $type = $field->get('type');
+                    if (in_array($type, ['select', 'checkbox', 'multivalue'])) {
+                        $customfields[$field->get('shortname')] = format_string($field->get('name')) . ' (' . $type . ')';
+                    }
+                }
             }
+        } catch (\Exception $e) {
+            // Suppress exception
         }
     }
 
