@@ -32,7 +32,8 @@ foreach ($topcats as $cat) {
 }
 
 // Fetch all teachers for the teacher dropdown filter.
-$teachersql = "SELECT DISTINCT u.id, u.firstname, u.lastname
+$teachersql = "SELECT DISTINCT u.id, u.firstname, u.lastname,
+               u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
                FROM {user} u
                JOIN {role_assignments} ra ON ra.userid = u.id
                JOIN {role} r ON r.id = ra.roleid

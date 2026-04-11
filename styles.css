@@ -1,12 +1,36 @@
-/* ── Layout Overrides for Full Width ── */
+/* ── Layout Overrides for Full Width (Moodle 5.x) ── */
+body.smartcatalog-fullwidth #page.drawers {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+body.smartcatalog-fullwidth #page.drawers .main-inner,
+body.smartcatalog-fullwidth .main-inner {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 1rem !important;
+}
+
 body.smartcatalog-fullwidth #region-main-box,
 body.smartcatalog-fullwidth #region-main,
-body.smartcatalog-fullwidth .container {
-    max-width: 96% !important; /* Forces it to expand rather than staying clumped in the middle */
+body.smartcatalog-fullwidth [role="main"],
+body.smartcatalog-fullwidth #page-content {
+    max-width: 100% !important;
     width: 100% !important;
     flex: 0 0 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+body.smartcatalog-fullwidth .drawer-right,
+body.smartcatalog-fullwidth .drawer-courseindex {
+    display: none !important;
+}
+
+body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
+    display: none !important;
 }
 
 .local-smartcatalog-container {
