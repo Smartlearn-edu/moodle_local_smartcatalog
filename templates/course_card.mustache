@@ -2,18 +2,28 @@
 <div class="col-md-6 col-lg-4 mb-4">
     <div class="sc-course-card-wrapper position-relative">
         <div class="card h-100 sc-course-card border-0 shadow-sm rounded-lg overflow-hidden position-relative">
-            <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark">
-                <div class="sc-card-img text-center align-items-center d-flex justify-content-center bg-light">
-                   <img src="{{imageurl}}" alt="{{name}}" class="img-fluid" style="max-height: 100%; object-fit: cover;">
-                </div>
-                <div class="card-body">
-                    <h5 class="card-title font-weight-bold mb-2">{{name}}</h5>
-                    <div class="card-text text-muted sc-desc-clamp">{{{description}}}</div>
-                </div>
-                <div class="card-footer bg-white border-0 mt-auto pb-3 text-center">
-                    <span class="btn btn-sm btn-outline-primary rounded-pill px-3">View Course</span>
-                </div>
+            <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark d-block text-center align-items-center d-flex justify-content-center bg-light sc-card-img">
+                <img src="{{imageurl}}" alt="{{name}}" class="img-fluid" style="max-height: 100%; object-fit: cover;">
             </a>
+            <div class="card-body d-flex flex-column">
+                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark">
+                    <h5 class="card-title font-weight-bold mb-2">{{name}}</h5>
+                </a>
+                <div class="card-text text-muted sc-desc-clamp mb-3">{{{description}}}</div>
+                
+                {{#teachers}}
+                <a href="{{config.wwwroot}}/user/profile.php?id={{id}}" class="sc-teacher-link d-flex align-items-center text-decoration-none mt-auto pt-2 border-top">
+                    <img src="{{imageurl}}" class="rounded-circle mr-2" width="36" height="36" alt="{{name}}">
+                    <div>
+                        <span class="d-block text-dark font-weight-bold" style="font-size: 0.85rem; line-height: 1.2;">{{name}}</span>
+                        <span class="d-block text-muted" style="font-size: 0.75rem;">Teacher</span>
+                    </div>
+                </a>
+                {{/teachers}}
+            </div>
+            <div class="card-footer bg-white border-0 pb-3 text-center">
+                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View Course</a>
+            </div>
         </div>
 
         {{! ── Hover popup with quick course details ── }}

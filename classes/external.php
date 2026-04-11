@@ -184,6 +184,29 @@ class external extends external_api
                     $popupcontent = \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]);
                 }
 
+                // Get teachers for the course (users with teacher or editingteacher role).
+                $sql = "SELECT u.id, u.firstname, u.lastname, u.picture, u.imagealt, u.email
+                        FROM {user} u
+                        JOIN {role_assignments} ra ON ra.userid = u.id
+                        JOIN {role} r ON r.id = ra.roleid
+                        WHERE ra.contextid = :contextid
+                        AND r.shortname IN ('editingteacher', 'teacher')
+                        AND u.deleted = 0 AND u.suspended = 0
+                        ORDER BY r.sortorder ASC, u.lastname ASC, u.firstname ASC";
+                
+                $courseteachers = [];
+                if ($teacherrecords = $DB->get_records_sql($sql, ['contextid' => $coursecontext->id], 0, 3)) {
+                    foreach ($teacherrecords as $tr) {
+                        $upic = new \user_picture($tr);
+                        $upic->size = 100;
+                        $courseteachers[] = [
+                            'id' => $tr->id,
+                            'name' => fullname($tr),
+                            'imageurl' => $upic->get_url($PAGE)->out(false)
+                        ];
+                    }
+                }
+
                 $items[] = [
                     'id' => $course->id,
                     'name' => \format_string($course->fullname, true, ['context' => $coursecontext]),
@@ -195,7 +218,8 @@ class external extends external_api
                     'categoryname' => $categoryname,
                     'hasskills' => $hasskills,
                     'skillitems' => $skillitems,
-                    'popupcontent' => $popupcontent
+                    'popupcontent' => $popupcontent,
+                    'teachers' => $courseteachers
                 ];
             }
         } else if ($params['type'] == 'teacher') {
@@ -260,7 +284,16 @@ class external extends external_api
                         'List of skill items',
                         \VALUE_OPTIONAL
                     ),
-                    'popupcontent' => new external_value(\PARAM_RAW, 'Popup content (summary fallback)', \VALUE_OPTIONAL)
+                    'popupcontent' => new external_value(\PARAM_RAW, 'Popup content (summary fallback)', \VALUE_OPTIONAL),
+                    'teachers' => new external_multiple_structure(
+                        new external_single_structure([
+                            'id' => new external_value(\PARAM_INT, 'Teacher user ID'),
+                            'name' => new external_value(\PARAM_RAW, 'Teacher full name'),
+                            'imageurl' => new external_value(\PARAM_URL, 'Teacher profile image URL')
+                        ]),
+                        'Course teachers',
+                        \VALUE_OPTIONAL
+                    )
                 ])
             )
         ]);
