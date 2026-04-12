@@ -1,14 +1,14 @@
 {{#items}}
-<div class="col-12 mb-4">
-    <div class="sc-course-card-wrapper position-relative h-100">
+<div class="col-xl-9 col-lg-10 col-md-11 mb-4">
+    <div class="sc-course-card-wrapper sc-program-wrapper position-relative h-100">
         <div class="card h-100 sc-program-card border-0 rounded-lg overflow-hidden position-relative d-flex">
-            <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container">
+            <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container">
                 <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img h-100 object-fit-cover">
             </a>
             
             <div class="p-4 d-flex flex-column flex-grow-1">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="text-decoration-none text-dark">
+                    <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark">
                         <h4 class="card-title font-weight-bold mb-1">{{name}}</h4>
                     </a>
                     {{#isallocated}}
@@ -28,7 +28,7 @@
                 </div>
                 
                 <div class="mt-auto pt-3 border-top d-flex justify-content-end">
-                    <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="btn btn-outline-primary rounded-pill sc-view-btn px-5">View Program</a>
+                    <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-outline-primary rounded-pill sc-view-btn px-5">View Program</a>
                 </div>
             </div>
         </div>
@@ -52,7 +52,7 @@
             </div>
 
             <div class="sc-popup-action text-center mt-3">
-                <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="btn btn-primary btn-block rounded-pill sc-popup-btn">
+                <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-primary btn-block rounded-pill sc-popup-btn">
                     <i class="fa fa-eye mr-1"></i> View Program
                 </a>
             </div>

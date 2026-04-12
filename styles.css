@@ -240,7 +240,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 .sc-hover-popup {
     position: absolute;
     top: 0;
-    left: 105%;
+    left: calc(100% + 15px);
     width: 320px;
     background: #ffffff;
     border: 1px solid #e9ecef;
@@ -276,11 +276,26 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     pointer-events: auto;
 }
 
+/* Transparent bridge to prevent hover loss when moving mouse into popup */
+.sc-hover-popup::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -20px;
+    width: 25px;
+}
+
 /* Modifiers for when popup has to show on the left to avoid overflow */
 .sc-hover-popup.sc-popup-left {
     left: auto;
-    right: 105%;
+    right: calc(100% + 15px);
     transform: translateX(-10px);
+}
+
+.sc-hover-popup.sc-popup-left::after {
+    left: auto;
+    right: -20px;
 }
 
 .sc-hover-popup.sc-popup-left::before {
@@ -441,6 +456,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 .sc-program-card {
     flex-direction: row !important;
 }
+
 
 .sc-program-img-container {
     width: 280px; 

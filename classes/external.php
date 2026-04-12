@@ -360,8 +360,8 @@ class external extends external_api
                     if (!empty($pres->image)) {
                         // Moodle pluginfile URL typically structure for muprog:
                         // $imageurl = \moodle_url::make_pluginfile_url($systemcontext->id, 'tool_muprog', 'program_image', $program->id, '/', $pres->image)->out(false);
-                        // However, until we confirm this exact path, we will try standard path format 
-                        $imageurl = \moodle_url::make_pluginfile_url($systemcontext->id, 'tool_muprog', 'program', $program->id, '/', ltrim($pres->image, '/'))->out(false);
+                        // Fix the filearea to match tool_muprog's actual filearea 'image'
+                        $imageurl = \moodle_url::make_pluginfile_url($systemcontext->id, 'tool_muprog', 'image', $program->id, '/', ltrim($pres->image, '/'))->out(false);
                     }
                 }
 
