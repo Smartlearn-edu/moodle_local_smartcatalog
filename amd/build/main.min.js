@@ -182,9 +182,12 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
         };
 
         Ajax.call([request])[0].done(function (response) {
-            var templateName = currentType === 'course'
-                ? 'local_smartcatalog/course_card'
-                : 'local_smartcatalog/teacher_card';
+            var templateName = 'local_smartcatalog/course_card';
+            if (currentType === 'program') {
+                templateName = 'local_smartcatalog/program_card';
+            } else if (currentType === 'teacher') {
+                templateName = 'local_smartcatalog/teacher_card';
+            }
 
             if (response.items.length === 0) {
                 $('#sc-results-container').html(
@@ -230,9 +233,15 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                 if (currentType === 'course') {
                     $('#sc-course-filters').fadeIn();
                     $('#sc-teacher-filters').hide();
+                    $('.sc-custom-filters').closest('.col-md-3').fadeIn();
+                } else if (currentType === 'program') {
+                    $('#sc-course-filters').fadeIn(); // Keep search and sort
+                    $('#sc-teacher-filters').hide();
+                    $('.sc-custom-filters').closest('.col-md-3').hide(); // Hide side filters
                 } else {
                     $('#sc-course-filters').hide();
                     $('#sc-teacher-filters').fadeIn();
+                    $('.sc-custom-filters').closest('.col-md-3').hide();
                 }
 
                 loadData();
