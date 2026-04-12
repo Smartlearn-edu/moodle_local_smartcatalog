@@ -59,12 +59,12 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     border: 1px solid #e9ecef;
 }
 
-.sc-course-card, .sc-teacher-card {
+.sc-course-card, .sc-teacher-card, .sc-program-card {
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     box-shadow: 0 8px 30px 4px rgba(108, 99, 255, 0.5), 0 4px 10px rgba(0, 0, 0, 0.1); /* Very dark purple resting shadow */
 }
 
-.sc-course-card:hover, .sc-teacher-card:hover {
+.sc-course-card:hover, .sc-teacher-card:hover, .sc-program-card:hover {
     transform: translateY(-8px);
     box-shadow: 0 20px 50px 8px rgba(108, 99, 255, 0.75), 0 10px 20px rgba(0, 0, 0, 0.15) !important; /* Intense glowing hover shadow */
 }
@@ -297,7 +297,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 }
 
 /* Keep card elevated while popup is visible */
-.sc-course-card-wrapper:hover .sc-course-card {
+.sc-course-card-wrapper:hover .sc-course-card, .sc-course-card-wrapper:hover .sc-program-card {
     transform: translateY(-4px);
     box-shadow: 0 15px 40px 6px rgba(108, 99, 255, 0.65), 0 8px 20px rgba(0, 0, 0, 0.1) !important;
 }
@@ -434,5 +434,28 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 @media (max-width: 992px) {
     .sc-hover-popup {
         display: none !important;
+    }
+}
+
+/* ── Program Specific Styles ── */
+.sc-program-card {
+    flex-direction: row !important;
+}
+
+.sc-program-img-container {
+    width: 280px; 
+    height: 100%;
+    min-height: 200px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .sc-program-card {
+        flex-direction: column !important;
+    }
+    .sc-program-img-container {
+        width: 100%;
+        height: 180px;
+        min-height: 180px;
     }
 }

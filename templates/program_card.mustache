@@ -1,0 +1,62 @@
+{{#items}}
+<div class="col-12 mb-4">
+    <div class="sc-course-card-wrapper position-relative h-100">
+        <div class="card h-100 sc-program-card border-0 rounded-lg overflow-hidden position-relative d-flex">
+            <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container">
+                <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img h-100 object-fit-cover">
+            </a>
+            
+            <div class="p-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="text-decoration-none text-dark">
+                        <h4 class="card-title font-weight-bold mb-1">{{name}}</h4>
+                    </a>
+                    {{#isallocated}}
+                        <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle mr-1"></i> Enrolled</span>
+                    {{/isallocated}}
+                </div>
+                
+                <div class="d-flex align-items-center text-muted mb-3" style="font-size: 0.9rem;">
+                    <span class="mr-3"><i class="fa fa-book mr-1"></i> {{itemscount}} Courses</span>
+                    {{#allocationcompleted}}
+                    <span class="text-success"><i class="fa fa-trophy mr-1"></i> Completed</span>
+                    {{/allocationcompleted}}
+                </div>
+                
+                <div class="card-text text-muted mb-4 sc-desc-container flex-grow-1" style="height: auto; max-height: 80px;">
+                    {{{description}}}
+                </div>
+                
+                <div class="mt-auto pt-3 border-top d-flex justify-content-end">
+                    <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="btn btn-outline-primary rounded-pill sc-view-btn px-5">View Program</a>
+                </div>
+            </div>
+        </div>
+
+        {{! ── Hover popup with quick details ── }}
+        <div class="sc-hover-popup rounded-lg" style="width: 380px;">
+            <div class="sc-popup-header">
+                <h6 class="sc-popup-title font-weight-bold mb-1">{{name}}</h6>
+                <span class="sc-popup-badge badge">Program</span>
+            </div>
+
+            <div class="sc-popup-meta">
+                <div class="sc-popup-meta-item">
+                    <i class="fa fa-book"></i>
+                    <span>{{itemscount}} Courses included</span>
+                </div>
+            </div>
+
+            <div class="sc-popup-desc" style="max-height: 180px;">
+                <p class="text-muted mb-0 sc-popup-desc-text">{{{popupcontent}}}</p>
+            </div>
+
+            <div class="sc-popup-action text-center mt-3">
+                <a href="{{config.wwwroot}}/admin/tool/muprog/view.php?id={{id}}" class="btn btn-primary btn-block rounded-pill sc-popup-btn">
+                    <i class="fa fa-eye mr-1"></i> View Program
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{{/items}}

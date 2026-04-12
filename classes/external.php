@@ -320,6 +320,71 @@ class external extends external_api
                     return $b['enrolledcount'] <=> $a['enrolledcount'];
                 });
             }
+        } else if ($params['type'] == 'program') {
+            $sql = "SELECT p.*, pa.id AS allocationid, pa.timecompleted, pa.itemscompleted
+                    FROM {tool_muprog_program} p
+                    LEFT JOIN {tool_muprog_allocation} pa ON pa.programid = p.id AND pa.userid = :userid1 AND pa.archived = 0
+                    WHERE p.archived = 0
+                    AND (p.publicaccess = 1 OR pa.id IS NOT NULL OR EXISTS (
+                        SELECT cm.id FROM {cohort_members} cm
+                        JOIN {tool_muprog_cohort} pc ON pc.cohortid = cm.cohortid
+                        WHERE cm.userid = :userid2 AND pc.programid = p.id))";
+            
+            $sqlparams = ['userid1' => $USER->id, 'userid2' => $USER->id];
+
+            if (!empty($params['search'])) {
+                $sql .= " AND (" . $DB->sql_like('p.fullname', ':search1', false, false) . " OR " . $DB->sql_like('p.description', ':search2', false, false) . ")";
+                $sqlparams['search1'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+                $sqlparams['search2'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+            }
+
+            // Apply sorting
+            if ($params['sort'] == 'az') {
+                $sql .= " ORDER BY p.fullname ASC";
+            } else if ($params['sort'] == 'za') {
+                $sql .= " ORDER BY p.fullname DESC";
+            } else {
+                $sql .= " ORDER BY p.fullname ASC";
+            }
+
+            $programs = $DB->get_records_sql($sql, $sqlparams);
+            
+            $systemcontext = \context_system::instance();
+
+            foreach ($programs as $program) {
+                $imageurl = '';
+                
+                // Extract filename from presentationjson
+                if (!empty($program->presentationjson)) {
+                    $pres = json_decode($program->presentationjson);
+                    if (!empty($pres->image)) {
+                        // Moodle pluginfile URL typically structure for muprog:
+                        // $imageurl = \moodle_url::make_pluginfile_url($systemcontext->id, 'tool_muprog', 'program_image', $program->id, '/', $pres->image)->out(false);
+                        // However, until we confirm this exact path, we will try standard path format 
+                        $imageurl = \moodle_url::make_pluginfile_url($systemcontext->id, 'tool_muprog', 'program', $program->id, '/', ltrim($pres->image, '/'))->out(false);
+                    }
+                }
+
+                // Fallback to a default image if none is set.
+                if (empty($imageurl)) {
+                    $imageurl = $OUTPUT->image_url('i/course')->out(false);
+                }
+
+                $popupcontent = \format_text($program->description, \FORMAT_HTML, ['context' => $systemcontext]);
+
+                $items[] = [
+                    'id' => $program->id,
+                    'name' => \format_string($program->fullname, true, ['context' => $systemcontext]),
+                    'description' => \format_text($program->description, \FORMAT_HTML, ['context' => $systemcontext]),
+                    'imageurl' => $imageurl,
+                    'itemscount' => (int) $program->itemscount,
+                    'isallocated' => !empty($program->allocationid),
+                    'allocationcompleted' => !empty($program->timecompleted),
+                    'popupcontent' => $popupcontent,
+                    'hasskills' => false,
+                    'skillitems' => []
+                ];
+            }
         } else if ($params['type'] == 'teacher') {
             // Get users with teacher-like roles in any course
             $sql = "SELECT DISTINCT u.id
@@ -373,6 +438,9 @@ class external extends external_api
                     'enrolledcount' => new external_value(\PARAM_INT, 'Number of enrolled students', \VALUE_OPTIONAL),
                     'lastupdated' => new external_value(\PARAM_RAW, 'Last updated date', \VALUE_OPTIONAL),
                     'activitycount' => new external_value(\PARAM_INT, 'Number of activities', \VALUE_OPTIONAL),
+                    'itemscount' => new external_value(\PARAM_INT, 'Number of program items', \VALUE_OPTIONAL),
+                    'isallocated' => new external_value(\PARAM_BOOL, 'Whether the user is enrolled', \VALUE_OPTIONAL),
+                    'allocationcompleted' => new external_value(\PARAM_BOOL, 'Whether the user has completed it', \VALUE_OPTIONAL),
                     'categoryname' => new external_value(\PARAM_RAW, 'Category name', \VALUE_OPTIONAL),
                     'hasskills' => new external_value(\PARAM_BOOL, 'Whether skills/what you will learn is available', \VALUE_OPTIONAL),
                     'skillitems' => new external_multiple_structure(
