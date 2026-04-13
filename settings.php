@@ -23,6 +23,29 @@ if ($hassiteconfig) {
         }
     }
 
+    $settings->add(new admin_setting_heading('local_smartcatalog/filters_heading', get_string('settings_filters_heading', 'local_smartcatalog'), ''));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_smartcatalog/show_filter_teacher',
+        get_string('show_filter_teacher', 'local_smartcatalog'),
+        get_string('show_filter_teacher_desc', 'local_smartcatalog'),
+        1
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_smartcatalog/show_filter_program',
+        get_string('show_filter_program', 'local_smartcatalog'),
+        get_string('show_filter_program_desc', 'local_smartcatalog'),
+        1
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_smartcatalog/show_filter_course',
+        get_string('show_filter_course', 'local_smartcatalog'),
+        get_string('show_filter_course_desc', 'local_smartcatalog'),
+        1
+    ));
+
     $settings->add(new admin_setting_configmultiselect(
         'local_smartcatalog/filter_customfields',
         get_string('filter_customfields', 'local_smartcatalog'),

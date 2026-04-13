@@ -1,14 +1,20 @@
 <div class="local-smartcatalog-container" id="smartcatalog-app">
     <div class="sc-tabs mb-4 text-center">
+        {{#show_filter_course}}
         <button class="btn btn-primary btn-lg sc-tab-btn active" data-type="course">
             <i class="fa fa-graduation-cap"></i> {{#str}} type_course, local_smartcatalog {{/str}}
         </button>
+        {{/show_filter_course}}
+        {{#show_filter_program}}
         <button class="btn btn-outline-primary btn-lg sc-tab-btn" data-type="program">
             <i class="fa fa-sitemap"></i> Programs
         </button>
+        {{/show_filter_program}}
+        {{#show_filter_teacher}}
         <button class="btn btn-outline-primary btn-lg sc-tab-btn" data-type="teacher">
             <i class="fa fa-users"></i> {{#str}} type_teacher, local_smartcatalog {{/str}}
         </button>
+        {{/show_filter_teacher}}
     </div>
 
     <div class="sc-filters card p-3 mb-4 border-0 shadow-sm rounded-lg">
@@ -22,7 +28,12 @@
                         </div>
                         <input type="text" id="sc-search-input" class="form-control border-left-0 pl-0" placeholder="Find a course...">
                     </div>
+                    <div class="custom-control custom-checkbox mt-2">
+                        <input type="checkbox" class="custom-control-input" id="sc-extended-search">
+                        <label class="custom-control-label text-muted pointer" style="font-size: 0.85rem; padding-top: 2px;" for="sc-extended-search">{{#str}}extended_search, local_smartcatalog{{/str}}</label>
+                    </div>
                 </div>
+                {{#show_filter_teacher}}
                 <div class="col-md-3 mb-2">
                     <label class="sc-filter-label font-weight-bold mb-1 d-block">Teacher</label>
                     <select id="sc-teacher-select" class="form-control custom-select">
@@ -32,6 +43,7 @@
                         {{/teachers}}
                     </select>
                 </div>
+                {{/show_filter_teacher}}
                 <div class="col-md-3 mb-2">
                     <label class="sc-filter-label font-weight-bold mb-1 d-block">Sort By</label>
                     <select id="sc-sort-select" class="form-control custom-select">

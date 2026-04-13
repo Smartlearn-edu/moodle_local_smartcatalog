@@ -48,10 +48,17 @@ foreach ($teacherrecords as $t) {
     $teachers[] = ['id' => $t->id, 'name' => fullname($t)];
 }
 
+$show_teacher = get_config('local_smartcatalog', 'show_filter_teacher');
+$show_program = get_config('local_smartcatalog', 'show_filter_program');
+$show_course = get_config('local_smartcatalog', 'show_filter_course');
+
 $templatecontext = [
     'topcategories' => $topcategories,
     'teachers' => $teachers,
-    'customfield_filters' => []
+    'customfield_filters' => [],
+    'show_filter_teacher' => $show_teacher === false ? true : (bool)$show_teacher,
+    'show_filter_program' => $show_program === false ? true : (bool)$show_program,
+    'show_filter_course'  => $show_course === false ? true : (bool)$show_course,
 ];
 
 // Fetch enabled custom fields for filtering using core API

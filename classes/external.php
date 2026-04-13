@@ -33,11 +33,12 @@ class external extends external_api
             'teacherid' => new external_value(\PARAM_INT, 'Teacher ID filter', \VALUE_DEFAULT, 0),
             'hideenrolled' => new external_value(\PARAM_INT, 'Hide enrolled', \VALUE_DEFAULT, 0),
             'sort' => new external_value(\PARAM_ALPHA, 'Sorting', \VALUE_DEFAULT, 'newest'),
-            'customfields' => new external_value(\PARAM_RAW, 'JSON encoded custom field filters', \VALUE_DEFAULT, '')
+            'customfields' => new external_value(\PARAM_RAW, 'JSON encoded custom field filters', \VALUE_DEFAULT, ''),
+            'extendedsearch' => new external_value(\PARAM_INT, 'Whether to extend search to description and tags', \VALUE_DEFAULT, 0)
         ]);
     }
 
-    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '')
+    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0)
     {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
@@ -48,7 +49,8 @@ class external extends external_api
             'teacherid' => $teacherid,
             'hideenrolled' => $hideenrolled,
             'sort' => $sort,
-            'customfields' => $customfields
+            'customfields' => $customfields,
+            'extendedsearch' => $extendedsearch
         ]);
 
         $context = context_system::instance();
@@ -59,6 +61,7 @@ class external extends external_api
         if ($params['type'] == 'course') {
             $sql = "SELECT c.id, c.fullname, c.summary, c.visible, c.timemodified, c.category
                     FROM {course} c 
+                    LEFT JOIN {course_categories} cc ON cc.id = c.category
                     WHERE c.id != :siteid";
             $sqlparams = ['siteid' => SITEID];
 
@@ -81,9 +84,29 @@ class external extends external_api
             }
 
             if (!empty($params['search'])) {
-                $sql .= " AND (" . $DB->sql_like('c.fullname', ':search1', false, false) . " OR " . $DB->sql_like('c.summary', ':search2', false, false) . ")";
+                $searchcond = [];
+                $searchcond[] = $DB->sql_like('c.fullname', ':search1', false, false);
+                $searchcond[] = $DB->sql_like('c.shortname', ':search2', false, false);
+                $searchcond[] = $DB->sql_like('cc.name', ':search3', false, false);
+                
                 $sqlparams['search1'] = '%' . $DB->sql_like_escape($params['search']) . '%';
                 $sqlparams['search2'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+                $sqlparams['search3'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+                
+                if (!empty($params['extendedsearch'])) {
+                    $searchcond[] = $DB->sql_like('c.summary', ':search4', false, false);
+                    $sqlparams['search4'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+                    
+                    $searchcond[] = "EXISTS (
+                        SELECT 1 FROM {tag_instance} ti
+                        JOIN {tag} t ON t.id = ti.tagid
+                        WHERE ti.itemtype = 'course' AND ti.component = 'core' AND ti.itemid = c.id
+                        AND " . $DB->sql_like('t.name', ':search5', false, false) . "
+                    )";
+                    $sqlparams['search5'] = '%' . $DB->sql_like_escape($params['search']) . '%';
+                }
+                
+                $sql .= " AND (" . implode(' OR ', $searchcond) . ")";
             }
 
             if (!empty($params['teacherid'])) {

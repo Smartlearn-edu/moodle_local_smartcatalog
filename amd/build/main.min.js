@@ -154,6 +154,7 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
 
         var categoryId = getDeepestCategoryId();
         var searchVal = $('#sc-search-input').length ? $('#sc-search-input').val().trim() : '';
+        var extendedSearch = $('#sc-extended-search').is(':checked') ? 1 : 0;
         var teacherId = $('#sc-teacher-select').length ? parseInt($('#sc-teacher-select').val(), 10) : 0;
         var sortVal = $('#sc-sort-select').length ? $('#sc-sort-select').val() : 'newest';
         var hideEnrolled = $('#sc-hide-enrolled').length && $('#sc-hide-enrolled').is(':checked') ? 1 : 0;
@@ -177,7 +178,8 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                 teacherid: teacherId,
                 sort: sortVal,
                 hideenrolled: hideEnrolled,
-                customfields: JSON.stringify(customFields)
+                customfields: JSON.stringify(customFields),
+                extendedsearch: extendedSearch
             }
         };
 
@@ -277,7 +279,7 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                 }, 400);
             });
 
-            $('#sc-teacher-select, #sc-sort-select, #sc-hide-enrolled').on('change', function () {
+            $('#sc-teacher-select, #sc-sort-select, #sc-hide-enrolled, #sc-extended-search').on('change', function () {
                 loadData();
             });
 
