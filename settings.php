@@ -23,6 +23,18 @@ if ($hassiteconfig) {
         }
     }
 
+    // Catalog Layout Mode
+    $settings->add(new admin_setting_configselect(
+        'local_smartcatalog/layout_mode',
+        get_string('layout_mode', 'local_smartcatalog'),
+        get_string('layout_mode_desc', 'local_smartcatalog'),
+        'ecommerce',
+        [
+            'ecommerce' => get_string('mode_ecommerce', 'local_smartcatalog'),
+            'wizard' => get_string('mode_wizard', 'local_smartcatalog')
+        ]
+    ));
+
     $settings->add(new admin_setting_heading('local_smartcatalog/filters_heading', get_string('settings_filters_heading', 'local_smartcatalog'), ''));
 
     $settings->add(new admin_setting_configcheckbox(

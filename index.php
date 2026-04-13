@@ -108,6 +108,9 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
     }
 }
 
+$layout_mode = get_config('local_smartcatalog', 'layout_mode') ?: 'ecommerce';
+$template = $layout_mode === 'wizard' ? 'local_smartcatalog/wizard' : 'local_smartcatalog/catalog';
+
 echo $OUTPUT->header();
-echo $OUTPUT->render_from_template('local_smartcatalog/catalog', $templatecontext);
+echo $OUTPUT->render_from_template($template, $templatecontext);
 echo $OUTPUT->footer();

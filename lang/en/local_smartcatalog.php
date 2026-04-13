@@ -41,3 +41,7 @@ $string['show_filter_course'] = 'Show Course Filter';
 $string['show_filter_course_desc'] = 'Enable or disable the course filter in the catalog.';
 $string['extended_search'] = 'Extended Search Mode';
 $string['extended_search_desc'] = 'When enabled, the search functionality will also look in course descriptions and course tags.';
+$string['layout_mode'] = 'Catalog Layout Mode';
+$string['layout_mode_desc'] = 'Choose the layout orientation for the catalog. Wizard mode provides a guided step-by-step UI suitable for K-12 students.';
+$string['mode_ecommerce'] = 'E-Commerce Storefront (Filters & Search)';
+$string['mode_wizard'] = 'Guided Wizard (School Style)';
