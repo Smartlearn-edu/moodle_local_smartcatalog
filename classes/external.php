@@ -42,6 +42,10 @@ class external extends external_api
     {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
+        if (!$PAGE->has_set_url()) {
+            $PAGE->set_url(new \moodle_url('/'));
+        }
+
         $params = self::validate_parameters(self::get_items_parameters(), [
             'type' => $type,
             'categoryid' => $categoryid,
@@ -59,7 +63,7 @@ class external extends external_api
         $items = [];
 
         if ($params['type'] == 'course') {
-            $sql = "SELECT c.id, c.fullname, c.summary, c.visible, c.timemodified, c.category
+            $sql = "SELECT c.*
                     FROM {course} c 
                     LEFT JOIN {course_categories} cc ON cc.id = c.category
                     WHERE c.id != :siteid";
@@ -70,9 +74,11 @@ class external extends external_api
                 $parentcat = \core_course_category::get($params['categoryid'], IGNORE_MISSING);
                 if ($parentcat) {
                     $catids = [$parentcat->id];
-                    $children = $parentcat->get_all_children_ids();
-                    if (!empty($children)) {
-                        $catids = array_merge($catids, $children);
+                    
+                    // Use path to reliably get all descendants across all Moodle versions
+                    $childids = $DB->get_fieldset_sql("SELECT id FROM {course_categories} WHERE path LIKE ?", [$parentcat->path . '/%']);
+                    if (!empty($childids)) {
+                        $catids = array_merge($catids, $childids);
                     }
                     list($insql, $inparams) = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED, 'cat');
                     $sql .= " AND c.category $insql";
@@ -94,7 +100,7 @@ class external extends external_api
                 $sqlparams['search3'] = '%' . $DB->sql_like_escape($params['search']) . '%';
                 
                 if (!empty($params['extendedsearch'])) {
-                    $searchcond[] = $DB->sql_like('c.summary', ':search4', false, false);
+                    $searchcond[] = $DB->sql_like($DB->sql_compare_text('c.summary'), ':search4', false, false);
                     $sqlparams['search4'] = '%' . $DB->sql_like_escape($params['search']) . '%';
                     
                     $searchcond[] = "EXISTS (
@@ -152,6 +158,8 @@ class external extends external_api
                 }
             }
 
+            $hasdeletion = $DB->get_manager()->field_exists('course_modules', 'deletioninprogress');
+
             foreach ($courses as $course) {
                 if (!$course->visible && !\has_capability('moodle/course:viewhiddencourses', \context_course::instance($course->id))) {
                     continue;
@@ -176,19 +184,21 @@ class external extends external_api
                     }
                 }
 
-                // Fallback to a default course image if none is set.
+                $isfallback = false;
                 if (empty($imageurl)) {
                     $imageurl = $OUTPUT->image_url('i/course')->out(false);
+                    $isfallback = true;
                 }
 
                 // Get enrolled student count.
                 $enrolledcount = \count_enrolled_users($coursecontext);
 
                 // Get number of activities in the course.
-                $activitycount = $DB->count_records_sql(
-                    "SELECT COUNT(cm.id) FROM {course_modules} cm WHERE cm.course = :courseid AND cm.deletioninprogress = 0",
-                    ['courseid' => $course->id]
-                );
+                $cmsql = "SELECT COUNT(cm.id) FROM {course_modules} cm WHERE cm.course = :courseid";
+                if ($hasdeletion) {
+                    $cmsql .= " AND cm.deletioninprogress = 0";
+                }
+                $activitycount = $DB->count_records_sql($cmsql, ['courseid' => $course->id]);
 
                 // Get category name.
                 $categoryname = '';
@@ -299,7 +309,7 @@ class external extends external_api
                 }
 
                 // Get teachers for the course (users with teacher or editingteacher role).
-                $sql = "SELECT u.id, u.firstname, u.lastname, u.picture, u.imagealt, u.email
+                $sql = "SELECT u.*
                         FROM {user} u
                         JOIN {role_assignments} ra ON ra.userid = u.id
                         JOIN {role} r ON r.id = ra.roleid
@@ -326,6 +336,7 @@ class external extends external_api
                     'name' => \format_string($course->fullname, true, ['context' => $coursecontext]),
                     'description' => \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]),
                     'imageurl' => $imageurl,
+                    'isfallback' => $isfallback,
                     'enrolledcount' => $enrolledcount,
                     'lastupdated' => $lastupdated,
                     'activitycount' => $activitycount,
@@ -356,7 +367,7 @@ class external extends external_api
             $sqlparams = ['userid1' => $USER->id, 'userid2' => $USER->id];
 
             if (!empty($params['search'])) {
-                $sql .= " AND (" . $DB->sql_like('p.fullname', ':search1', false, false) . " OR " . $DB->sql_like('p.description', ':search2', false, false) . ")";
+                $sql .= " AND (" . $DB->sql_like('p.fullname', ':search1', false, false) . " OR " . $DB->sql_like($DB->sql_compare_text('p.description'), ':search2', false, false) . ")";
                 $sqlparams['search1'] = '%' . $DB->sql_like_escape($params['search']) . '%';
                 $sqlparams['search2'] = '%' . $DB->sql_like_escape($params['search']) . '%';
             }
@@ -458,6 +469,7 @@ class external extends external_api
                     'name' => new external_value(\PARAM_RAW, 'Name of the item'),
                     'description' => new external_value(\PARAM_RAW, 'Description'),
                     'imageurl' => new external_value(\PARAM_URL, 'Image URL'),
+                    'isfallback' => new external_value(\PARAM_BOOL, 'Is fallback image', \VALUE_OPTIONAL),
                     'enrolledcount' => new external_value(\PARAM_INT, 'Number of enrolled students', \VALUE_OPTIONAL),
                     'lastupdated' => new external_value(\PARAM_RAW, 'Last updated date', \VALUE_OPTIONAL),
                     'activitycount' => new external_value(\PARAM_INT, 'Number of activities', \VALUE_OPTIONAL),

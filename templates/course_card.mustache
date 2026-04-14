@@ -3,7 +3,7 @@
     <div class="sc-course-card-wrapper position-relative h-100">
         <div class="card h-100 sc-course-card border-0 rounded-lg overflow-hidden position-relative d-flex flex-column">
             <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark d-block sc-card-img-container">
-                <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img">
+                <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img {{#isfallback}}sc-card-fallback-img p-5 opacity-50{{/isfallback}}">
             </a>
             
             <div class="p-3">
