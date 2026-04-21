@@ -86,18 +86,24 @@
 
     <div class="row mt-2">
         {{#customfield_filters.0}}
-        <div class="col-md-3 mb-4">
-            <div class="sc-custom-filters pr-md-2 sticky-top" style="top: 20px; z-index: 10;">
+        <div class="col-md-3 mb-4 sc-filter-sidebar-col" id="sc-filter-sidebar-col">
+            <div class="sc-custom-filters sticky-top" style="top: 20px; z-index: 10;">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom sc-filter-header">
+                    <h5 class="m-0 text-white"><i class="fa fa-sliders mr-2"></i> Filters</h5>
+                    <button class="sc-filter-close-btn" id="sc-close-filters-btn" title="Toggle Filters">
+                        <i class="fa fa-columns"></i>
+                    </button>
+                </div>
                 {{#customfield_filters}}
                 <div class="mb-4">
-                    <div class="bg-dark text-white text-center font-weight-bold py-2 mb-2" style="font-size: 1rem; border-radius: 4px;">
+                    <div class="sc-filter-block-title">
                         {{name}}
                     </div>
                     <div class="sc-custom-field-options px-1" data-field="{{shortname}}">
                         {{#options}}
                         <div class="custom-control custom-checkbox mb-2">
                             <input type="checkbox" class="custom-control-input sc-cf-checkbox" id="cf_{{shortname}}_{{value}}" value="{{value}}" data-field="{{shortname}}">
-                            <label class="custom-control-label pointer text-dark" for="cf_{{shortname}}_{{value}}" style="padding-top:2px;">{{label}}</label>
+                            <label class="custom-control-label pointer" for="cf_{{shortname}}_{{value}}" style="padding-top:2px;">{{label}}</label>
                         </div>
                         {{/options}}
                     </div>
@@ -107,7 +113,7 @@
         </div>
         {{/customfield_filters.0}}
 
-        <div class="{{#customfield_filters.0}}col-md-9{{/customfield_filters.0}}{{^customfield_filters.0}}col-12{{/customfield_filters.0}}">
+        <div class="sc-results-col {{#customfield_filters.0}}col-md-9{{/customfield_filters.0}}{{^customfield_filters.0}}col-12{{/customfield_filters.0}}" id="sc-results-col">
             <div id="sc-results-container" class="row">
                 <div class="sc-loading text-center w-100 py-5">
                     <i class="fa fa-spinner fa-spin fa-3x text-primary"></i>

@@ -313,6 +313,27 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                     popup.addClass('sc-popup-left');
                 }
             });
+
+            // Filter Sidebar Toggle Logic
+            $(document).on('click', '#sc-close-filters-btn', function() {
+                var sidebarCol = $('#sc-filter-sidebar-col');
+                var resultsCol = $('#sc-results-col');
+                
+                sidebarCol.addClass('d-none');
+                resultsCol.removeClass('col-md-9').addClass('col-md-12');
+                
+                if ($('#sc-floating-filter-toggle').length === 0) {
+                    var toggleBtn = $('<button id="sc-floating-filter-toggle" class="sc-floating-filter-toggle" title="Show Filters"><i class="fa fa-filter"></i></button>');
+                    $('body').append(toggleBtn);
+                    
+                    // Floating button click handler
+                    toggleBtn.on('click', function() {
+                        sidebarCol.removeClass('d-none');
+                        resultsCol.removeClass('col-md-12').addClass('col-md-9');
+                        $(this).remove();
+                    });
+                }
+            });
         });
     };
 
