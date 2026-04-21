@@ -90,7 +90,25 @@
             <div class="sc-custom-filters sticky-top" style="top: 20px; z-index: 10;">
                 <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom sc-filter-header">
                     <h5 class="m-0 text-white"><i class="fa fa-sliders mr-2"></i> Filters</h5>
-                    <button class="sc-filter-close-btn" id="sc-close-filters-btn" title="Toggle Filters">
+                    <button class="sc-filter-close-btn" id="sc-close-filters-btn" title="Toggle Filters" type="button" onclick="
+                        var sb = document.getElementById('sc-filter-sidebar-col');
+                        var rc = document.getElementById('sc-results-col');
+                        if(sb) sb.style.display = 'none';
+                        if(rc) { rc.classList.remove('col-md-9'); rc.classList.add('col-md-12'); }
+                        if(!document.getElementById('sc-floating-filter-toggle')){
+                            var t = document.createElement('button');
+                            t.id = 'sc-floating-filter-toggle';
+                            t.className = 'sc-floating-filter-toggle';
+                            t.title = 'Show Filters';
+                            t.innerHTML = '<i class=\'fa fa-filter\'></i>';
+                            t.onclick = function() {
+                                if(sb) sb.style.display = '';
+                                if(rc) { rc.classList.remove('col-md-12'); rc.classList.add('col-md-9'); }
+                                this.remove();
+                            };
+                            document.body.appendChild(t);
+                        }
+                    ">
                         <i class="fa fa-columns"></i>
                     </button>
                 </div>

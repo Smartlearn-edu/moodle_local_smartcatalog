@@ -314,26 +314,45 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 }
             });
 
-            // Filter Sidebar Toggle Logic
-            $(document).on('click', '#sc-close-filters-btn', function() {
-                var sidebarCol = $('#sc-filter-sidebar-col');
-                var resultsCol = $('#sc-results-col');
+            // Filter Sidebar Toggle Logic (Vanilla JS with capture to bypass Moodle 5.2 event blocking)
+            document.addEventListener('click', function(e) {
+                var closeBtn = e.target.closest('#sc-close-filters-btn');
+                var floatBtn = e.target.closest('#sc-floating-filter-toggle');
                 
-                sidebarCol.addClass('d-none');
-                resultsCol.removeClass('col-md-9').addClass('col-md-12');
-                
-                if ($('#sc-floating-filter-toggle').length === 0) {
-                    var toggleBtn = $('<button id="sc-floating-filter-toggle" class="sc-floating-filter-toggle" title="Show Filters"><i class="fa fa-filter"></i></button>');
-                    $('body').append(toggleBtn);
+                if (closeBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var sidebarCol = document.getElementById('sc-filter-sidebar-col');
+                    var resultsCol = document.getElementById('sc-results-col');
                     
-                    // Floating button click handler
-                    toggleBtn.on('click', function() {
-                        sidebarCol.removeClass('d-none');
-                        resultsCol.removeClass('col-md-12').addClass('col-md-9');
-                        $(this).remove();
-                    });
+                    if (sidebarCol) sidebarCol.classList.add('d-none');
+                    if (resultsCol) {
+                        resultsCol.classList.remove('col-md-9');
+                        resultsCol.classList.add('col-md-12');
+                    }
+                    
+                    if (!document.getElementById('sc-floating-filter-toggle')) {
+                        var toggleBtn = document.createElement('button');
+                        toggleBtn.id = 'sc-floating-filter-toggle';
+                        toggleBtn.className = 'sc-floating-filter-toggle';
+                        toggleBtn.title = 'Show Filters';
+                        toggleBtn.innerHTML = '<i class="fa fa-filter"></i>';
+                        document.body.appendChild(toggleBtn);
+                    }
+                } else if (floatBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var sidebarCol = document.getElementById('sc-filter-sidebar-col');
+                    var resultsCol = document.getElementById('sc-results-col');
+                    
+                    if (sidebarCol) sidebarCol.classList.remove('d-none');
+                    if (resultsCol) {
+                        resultsCol.classList.remove('col-md-12');
+                        resultsCol.classList.add('col-md-9');
+                    }
+                    floatBtn.remove();
                 }
-            });
+            }, true);
         });
     };
 
