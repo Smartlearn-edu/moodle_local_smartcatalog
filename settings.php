@@ -58,6 +58,10 @@ if ($hassiteconfig) {
         1
     ));
 
+    if (empty($customfields)) {
+        $customfields = ['none' => 'No custom fields available'];
+    }
+
     $settings->add(new admin_setting_configmultiselect(
         'local_smartcatalog/filter_customfields',
         get_string('filter_customfields', 'local_smartcatalog'),
@@ -68,3 +72,4 @@ if ($hassiteconfig) {
     
     $ADMIN->add('localplugins', $settings);
 }
+
