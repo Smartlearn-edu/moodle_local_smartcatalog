@@ -1,6 +1,7 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
 
+
 if ($hassiteconfig) {
     $settings = new admin_settingpage('local_smartcatalog', get_string('pluginname', 'local_smartcatalog'));
     
