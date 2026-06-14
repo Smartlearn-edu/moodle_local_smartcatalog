@@ -1,4 +1,4 @@
-define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], function ($, Ajax, Templates, Config, Str) {
+define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], function ($, Ajax, Templates, Config, Str) {
 
     var currentType = 'course';
     var depthLabels = [];
@@ -74,10 +74,11 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
      * Fetch subcategories for a parentId and append a new dropdown.
      * @param {number} parentId
      * @param {number} depth
+     * @return {Promise}
      */
     function loadSubcategories(parentId, depth) {
         if (!parentId || parentId === 0) {
-            return;
+            return $.Deferred().resolve().promise();
         }
 
         var request = {
@@ -85,7 +86,7 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
             args: {categoryid: parentId}
         };
 
-        Ajax.call([request])[0].done(function (response) {
+        return Ajax.call([request])[0].then(function (response) {
             if (!response.categories || response.categories.length === 0) {
                 // No subcategories – nothing to add.
                 return;
@@ -138,15 +139,131 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                 // Reload results.
                 loadData();
             });
+
+            return $select;
         }).fail(function (ex) {
             console.error('Error loading subcategories', ex);
         });
     }
 
     /**
+     * Parse the 'q' parameter from the URL.
+     * @return {Object}
+     */
+    function parseUrlParams() {
+        var params = {};
+        var searchParams = new URLSearchParams(window.location.search);
+        var q = searchParams.get('q');
+        if (q) {
+            var pairs = q.split(' ');
+            pairs.forEach(function(pair) {
+                var parts = pair.split(':');
+                if (parts.length >= 2) {
+                    var key = parts[0];
+                    var value = parts.slice(1).join(':');
+                    key = decodeURIComponent(key);
+                    value = decodeURIComponent(value);
+                    if (params[key]) {
+                        if (!Array.isArray(params[key])) {
+                            params[key] = [params[key]];
+                        }
+                        params[key].push(value);
+                    } else {
+                        params[key] = value;
+                    }
+                }
+            });
+        }
+        return params;
+    }
+
+    /**
+     * Build the 'q' parameter and update the URL.
+     */
+    function updateUrlParams() {
+        var pairs = [];
+        
+        if (currentType !== 'course') {
+            pairs.push('type:' + encodeURIComponent(currentType));
+        }
+        
+        var searchVal = $('#sc-search-input').length ? $('#sc-search-input').val().trim() : '';
+        if (searchVal !== '') {
+            pairs.push('search:' + encodeURIComponent(searchVal));
+        }
+        
+        var extendedSearch = $('#sc-extended-search').is(':checked');
+        if (extendedSearch) {
+            pairs.push('extendedsearch:1');
+        }
+        
+        var teacherId = $('#sc-teacher-select').length ? parseInt($('#sc-teacher-select').val(), 10) : 0;
+        if (teacherId > 0) {
+            pairs.push('teacher:' + teacherId);
+        }
+        
+        var sortVal = $('#sc-sort-select').length ? $('#sc-sort-select').val() : 'newest';
+        if (sortVal !== 'newest') {
+            pairs.push('sort:' + encodeURIComponent(sortVal));
+        }
+        
+        var hideEnrolled = $('#sc-hide-enrolled').length && $('#sc-hide-enrolled').is(':checked');
+        if (hideEnrolled) {
+            pairs.push('hideenrolled:1');
+        }
+        
+        $('.sc-cf-checkbox:checked').each(function() {
+            var fieldName = $(this).data('field');
+            var val = $(this).val();
+            pairs.push('cf_' + encodeURIComponent(fieldName) + ':' + encodeURIComponent(val));
+        });
+        
+        $('#sc-cascading-filters .sc-category-dropdown').each(function() {
+            var depth = $(this).data('depth');
+            var val = parseInt($(this).val(), 10);
+            if (val > 0) {
+                pairs.push('category' + depth + ':' + val);
+            }
+        });
+
+        var q = pairs.join(' ');
+        
+        var url = new URL(window.location);
+        if (q) {
+            url.searchParams.set('q', q);
+        } else {
+            url.searchParams.delete('q');
+        }
+        
+        window.history.replaceState({}, '', url);
+    }
+
+    /**
+     * Recursively restore category dropdowns from URL params.
+     * @param {Object} params
+     * @param {number} depth
+     * @return {Promise}
+     */
+    function restoreCategoryPath(params, depth) {
+        var catId = params['category' + depth];
+        if (catId) {
+            var $select = $('#sc-cascading-filters .sc-category-dropdown[data-depth="' + depth + '"]');
+            if ($select.length) {
+                $select.val(catId);
+                return loadSubcategories(catId, depth + 1).then(function() {
+                    return restoreCategoryPath(params, depth + 1);
+                });
+            }
+        }
+        return $.Deferred().resolve().promise();
+    }
+
+    /**
      * Load course/teacher data for the current filter state.
      */
     function loadData() {
+        updateUrlParams();
+
         $('#sc-results-container').html(
             '<div class="sc-loading text-center w-100 py-5">' +
             '<i class="fa fa-spinner fa-spin fa-3x text-primary"></i></div>'
@@ -287,8 +404,59 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                 loadData();
             });
 
-            // Initial data load.
-            loadData();
+            // Parse URL parameters and set initial state
+            var params = parseUrlParams();
+
+            if (params.type) {
+                currentType = params.type;
+                $('.sc-tab-btn').removeClass('btn-primary').addClass('btn-outline-primary active text-muted');
+                $('.sc-tab-btn[data-type="' + currentType + '"]').removeClass('btn-outline-primary active text-muted').addClass('btn-primary');
+                
+                if (currentType === 'course') {
+                    $('#sc-course-filters').fadeIn();
+                    $('#sc-teacher-filters').hide();
+                    $('.sc-custom-filters').closest('.col-md-3').fadeIn();
+                } else if (currentType === 'program') {
+                    $('#sc-course-filters').fadeIn();
+                    $('#sc-teacher-filters').hide();
+                    $('.sc-custom-filters').closest('.col-md-3').hide();
+                } else {
+                    $('#sc-course-filters').hide();
+                    $('#sc-teacher-filters').fadeIn();
+                    $('.sc-custom-filters').closest('.col-md-3').hide();
+                }
+            }
+
+            if (params.search) {
+                $('#sc-search-input').val(params.search);
+            }
+            if (params.extendedsearch === '1') {
+                $('#sc-extended-search').prop('checked', true);
+            }
+            if (params.teacher) {
+                $('#sc-teacher-select').val(params.teacher);
+            }
+            if (params.sort) {
+                $('#sc-sort-select').val(params.sort);
+            }
+            if (params.hideenrolled === '1') {
+                $('#sc-hide-enrolled').prop('checked', true);
+            }
+            
+            Object.keys(params).forEach(function(key) {
+                if (key.startsWith('cf_')) {
+                    var fieldName = key.substring(3);
+                    var values = Array.isArray(params[key]) ? params[key] : [params[key]];
+                    values.forEach(function(val) {
+                        $('#cf_' + fieldName + '_' + val).prop('checked', true);
+                    });
+                }
+            });
+
+            // Initial data load after restoring category path.
+            restoreCategoryPath(params, 0).always(function() {
+                loadData();
+            });
 
             // Smart hover popup positioning.
             $(document).on('mouseenter', '.sc-course-card-wrapper', function () {
@@ -313,6 +481,46 @@ define('local_smartcatalog/main', ['jquery', 'core/ajax', 'core/templates', 'cor
                     popup.addClass('sc-popup-left');
                 }
             });
+
+            // Filter Sidebar Toggle Logic (Vanilla JS with capture to bypass Moodle 5.2 event blocking)
+            document.addEventListener('click', function(e) {
+                var closeBtn = e.target.closest('#sc-close-filters-btn');
+                var floatBtn = e.target.closest('#sc-floating-filter-toggle');
+                
+                if (closeBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var sidebarCol = document.getElementById('sc-filter-sidebar-col');
+                    var resultsCol = document.getElementById('sc-results-col');
+                    
+                    if (sidebarCol) sidebarCol.classList.add('d-none');
+                    if (resultsCol) {
+                        resultsCol.classList.remove('col-md-9');
+                        resultsCol.classList.add('col-md-12');
+                    }
+                    
+                    if (!document.getElementById('sc-floating-filter-toggle')) {
+                        var toggleBtn = document.createElement('button');
+                        toggleBtn.id = 'sc-floating-filter-toggle';
+                        toggleBtn.className = 'sc-floating-filter-toggle';
+                        toggleBtn.title = 'Show Filters';
+                        toggleBtn.innerHTML = '<i class="fa fa-filter"></i>';
+                        document.body.appendChild(toggleBtn);
+                    }
+                } else if (floatBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var sidebarCol = document.getElementById('sc-filter-sidebar-col');
+                    var resultsCol = document.getElementById('sc-results-col');
+                    
+                    if (sidebarCol) sidebarCol.classList.remove('d-none');
+                    if (resultsCol) {
+                        resultsCol.classList.remove('col-md-12');
+                        resultsCol.classList.add('col-md-9');
+                    }
+                    floatBtn.remove();
+                }
+            }, true);
         });
     };
 
