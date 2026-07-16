@@ -1,17 +1,17 @@
 {{#items}}
-<div class="col-md-6 col-lg-4 mb-4">
+<div class="col-md-6 col-lg-4 mb-4 sc-catalog-col">
     <div class="sc-course-card-wrapper position-relative h-100">
-        <div class="card h-100 sc-course-card border-0 rounded-lg overflow-hidden position-relative d-flex flex-column">
+        <div class="card h-100 sc-course-card border-0 rounded-3 overflow-hidden position-relative d-flex flex-column">
             <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark d-block sc-card-img-container">
                 <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img {{#isfallback}}sc-card-fallback-img p-5 opacity-50{{/isfallback}}">
             </a>
             
             <div class="p-3">
                 <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none text-dark">
-                    <h5 class="card-title font-weight-bold mb-3 sc-title-clamp">{{name}}</h5>
+                    <h5 class="card-title fw-bold mb-3 sc-title-clamp">{{name}}</h5>
                 </a>
                 
-                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-outline-primary btn-block rounded-pill sc-view-btn mb-1">View Course</a>
+                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-outline-primary w-100 rounded-pill sc-view-btn mb-1">View Course</a>
             </div>
             
             <div class="px-3 pb-2">
@@ -24,9 +24,9 @@
                 <div class="sc-teachers-container">
                     {{#teachers}}
                     <a href="{{config.wwwroot}}/user/profile.php?id={{id}}" class="sc-teacher-link d-flex align-items-center text-decoration-none pt-2 mt-2 border-top">
-                        <img src="{{imageurl}}" class="rounded-circle mr-2 flex-shrink-0" width="32" height="32" alt="{{name}}">
+                        <img src="{{imageurl}}" class="rounded-circle me-2 flex-shrink-0" width="32" height="32" alt="{{name}}">
                         <div class="text-truncate" style="min-width: 0;">
-                            <span class="d-block text-dark font-weight-bold text-truncate" style="font-size: 0.85rem; line-height: 1.2;">{{name}}</span>
+                            <span class="d-block text-dark fw-bold text-truncate" style="font-size: 0.85rem; line-height: 1.2;">{{name}}</span>
                             <span class="d-block text-muted" style="font-size: 0.75rem;">Teacher</span>
                         </div>
                     </a>
@@ -36,9 +36,9 @@
         </div>
 
         {{! ── Hover popup with quick course details ── }}
-        <div class="sc-hover-popup rounded-lg">
+        <div class="sc-hover-popup rounded-3">
             <div class="sc-popup-header">
-                <h6 class="sc-popup-title font-weight-bold mb-1">{{name}}</h6>
+                <h6 class="sc-popup-title fw-bold mb-1">{{name}}</h6>
                 {{#categoryname}}
                 <span class="sc-popup-badge badge">{{categoryname}}</span>
                 {{/categoryname}}
@@ -67,8 +67,8 @@
 
             {{#hasskills}}
             <div class="sc-popup-skills">
-                <h6 class="sc-popup-skills-title font-weight-bold mb-2">
-                    <i class="fa fa-lightbulb-o mr-1"></i> {{#str}} what_you_will_learn, local_smartcatalog {{/str}}
+                <h6 class="sc-popup-skills-title fw-bold mb-2">
+                    <i class="fa fa-lightbulb-o me-1"></i> {{#str}} what_you_will_learn, local_smartcatalog {{/str}}
                 </h6>
                 <ul class="sc-popup-skills-list list-unstyled mb-0">
                     {{#skillitems}}
@@ -87,8 +87,8 @@
             {{/hasskills}}
 
             <div class="sc-popup-action text-center mt-3">
-                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-primary btn-block rounded-pill sc-popup-btn">
-                    <i class="fa fa-eye mr-1"></i> {{#str}} view_course, local_smartcatalog {{/str}}
+                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-primary w-100 rounded-pill sc-popup-btn">
+                    <i class="fa fa-eye me-1"></i> {{#str}} view_course, local_smartcatalog {{/str}}
                 </a>
             </div>
         </div>

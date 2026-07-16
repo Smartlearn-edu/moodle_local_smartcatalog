@@ -1,7 +1,7 @@
 {{#items}}
 <div class="col-xl-9 col-lg-10 col-md-11 mb-4">
     <div class="sc-course-card-wrapper sc-program-wrapper position-relative h-100">
-        <div class="card h-100 sc-program-card border-0 rounded-lg overflow-hidden position-relative d-flex">
+        <div class="card h-100 sc-program-card border-0 rounded-3 overflow-hidden position-relative d-flex">
             <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container">
                 <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img h-100 object-fit-cover">
             </a>
@@ -9,17 +9,17 @@
             <div class="p-4 d-flex flex-column flex-grow-1">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark">
-                        <h4 class="card-title font-weight-bold mb-1">{{name}}</h4>
+                        <h4 class="card-title fw-bold mb-1">{{name}}</h4>
                     </a>
                     {{#isallocated}}
-                        <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle mr-1"></i> Enrolled</span>
+                        <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle me-1"></i> Enrolled</span>
                     {{/isallocated}}
                 </div>
                 
                 <div class="d-flex align-items-center text-muted mb-3" style="font-size: 0.9rem;">
-                    <span class="mr-3"><i class="fa fa-book mr-1"></i> {{itemscount}} Courses</span>
+                    <span class="me-3"><i class="fa fa-book me-1"></i> {{itemscount}} Courses</span>
                     {{#allocationcompleted}}
-                    <span class="text-success"><i class="fa fa-trophy mr-1"></i> Completed</span>
+                    <span class="text-success"><i class="fa fa-trophy me-1"></i> Completed</span>
                     {{/allocationcompleted}}
                 </div>
                 
@@ -34,9 +34,9 @@
         </div>
 
         {{! ── Hover popup with quick details ── }}
-        <div class="sc-hover-popup rounded-lg" style="width: 380px;">
+        <div class="sc-hover-popup rounded-3" style="width: 380px;">
             <div class="sc-popup-header">
-                <h6 class="sc-popup-title font-weight-bold mb-1">{{name}}</h6>
+                <h6 class="sc-popup-title fw-bold mb-1">{{name}}</h6>
                 <span class="sc-popup-badge badge">Program</span>
             </div>
 
@@ -52,8 +52,8 @@
             </div>
 
             <div class="sc-popup-action text-center mt-3">
-                <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-primary btn-block rounded-pill sc-popup-btn">
-                    <i class="fa fa-eye mr-1"></i> View Program
+                <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-primary w-100 rounded-pill sc-popup-btn">
+                    <i class="fa fa-eye me-1"></i> View Program
                 </a>
             </div>
         </div>
