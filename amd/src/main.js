@@ -86,7 +86,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             args: {categoryid: parentId}
         };
 
-        return Ajax.call([request])[0].then(function (response) {
+        return Ajax.call([request], true, false)[0].then(function (response) {
             if (!response.categories || response.categories.length === 0) {
                 // No subcategories – nothing to add.
                 return;
@@ -302,7 +302,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             }
         };
 
-        Ajax.call([request])[0].done(function (response) {
+        Ajax.call([request], true, false)[0].done(function (response) {
             var templateName = 'local_smartcatalog/course_card';
             if (currentType === 'program') {
                 templateName = 'local_smartcatalog/program_card';

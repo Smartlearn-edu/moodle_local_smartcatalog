@@ -10,9 +10,14 @@
 
 require_once('../../config.php');
 
+// Bypass Moodle's forcelogin setting to allow unauthenticated visitors
+global $CFG, $SITE;
+$CFG->forcelogin = false;
+
 $context = context_system::instance();
 
 $PAGE->set_context($context);
+$PAGE->set_course($SITE);
 $PAGE->set_url(new moodle_url('/local/smartcatalog/index.php'));
 $PAGE->set_title(get_string('pluginname', 'local_smartcatalog'));
 $PAGE->set_heading(get_string('pluginname', 'local_smartcatalog'));

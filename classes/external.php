@@ -58,7 +58,7 @@ class external extends external_api
         ]);
 
         $context = context_system::instance();
-        self::validate_context($context);
+        $PAGE->set_context($context);
 
         $items = [];
 
@@ -518,7 +518,7 @@ class external extends external_api
         ]);
 
         $context = context_system::instance();
-        self::validate_context($context);
+        $PAGE->set_context($context);
 
         $subcategories = [];
 

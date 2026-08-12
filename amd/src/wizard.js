@@ -50,7 +50,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             args: {categoryid: categoryId}
         };
 
-        Ajax.call([request])[0].done(function (response) {
+        Ajax.call([request], true, false)[0].done(function (response) {
             if (response.categories && response.categories.length > 0) {
                 // Render Subcategories recursively
                 var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title" style="color: var(--primary);">Choose your next step in ' + categoryName + '</h2>' +
@@ -90,7 +90,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             }
         };
 
-        Ajax.call([request])[0].done(function (response) {
+        Ajax.call([request], true, false)[0].done(function (response) {
             var newHtml = '<h2 class="mb-5 font-weight-bold text-success sc-wizard-title">Available Courses for ' + categoryName + '</h2>';
             
             if (response.items.length === 0) {

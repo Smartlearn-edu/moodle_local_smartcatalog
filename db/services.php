@@ -18,6 +18,7 @@ $functions = [
         'description' => 'Get courses or teachers for smart catalog',
         'type'        => 'read',
         'ajax'        => true,
+        'loginrequired' => false,
     ],
     'local_smartcatalog_get_subcategories' => [
         'classname'   => 'local_smartcatalog\external',
@@ -26,5 +27,6 @@ $functions = [
         'description' => 'Get subcategories for a given parent category',
         'type'        => 'read',
         'ajax'        => true,
+        'loginrequired' => false,
     ]
 ];
