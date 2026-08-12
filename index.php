@@ -22,7 +22,7 @@ $PAGE->set_pagelayout('report');
 $PAGE->add_body_class('smartcatalog-fullwidth');
 
 // Require login
-require_login();
+// require_login(); // Disabled to allow non-logged-in visitors to see the catalog
 
 // Fetch only top-level categories for the initial filter dropdown.
 $topcats = $DB->get_records('course_categories', ['parent' => 0, 'visible' => 1], 'sortorder ASC', 'id, name');
