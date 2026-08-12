@@ -230,10 +230,11 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
         
         var url = new URL(window.location);
         if (q) {
-            // Encode the string, but replace the encoded colon (%3A) back to literal colon for cleaner URLs like moodle.org
-            url.search = '?q=' + encodeURIComponent(q).replace(/%3A/g, ':');
+            url.searchParams.set('q', q);
+            // Replace encoded colon (%3A) back to literal colon for cleaner URLs
+            url.search = url.search.replace(/%3A/g, ':');
         } else {
-            url.search = '';
+            url.searchParams.delete('q');
         }
         
         window.history.replaceState({}, '', url);
