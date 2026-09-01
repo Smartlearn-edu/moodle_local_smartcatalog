@@ -70,6 +70,55 @@ if ($hassiteconfig) {
         [],
         $customfields
     ));
+
+    // Featured Courses & Navigation Buttons Section
+    $settings->add(new admin_setting_heading(
+        'local_smartcatalog/featured_heading',
+        get_string('featured_courses', 'local_smartcatalog'),
+        ''
+    ));
+
+    $courselist = [];
+    $courses = $DB->get_records_select('course', 'id <> :siteid', ['siteid' => SITEID], 'fullname ASC', 'id, fullname, shortname');
+    foreach ($courses as $c) {
+        $courselist[$c->id] = format_string($c->fullname) . ' (' . $c->shortname . ')';
+    }
+    if (empty($courselist)) {
+        $courselist = ['none' => 'No courses available'];
+    }
+
+    $settings->add(new admin_setting_configmultiselect(
+        'local_smartcatalog/featured_courses',
+        get_string('featured_courses', 'local_smartcatalog'),
+        get_string('featured_courses_desc', 'local_smartcatalog'),
+        [],
+        $courselist
+    ));
+
+    $settings->add(new admin_setting_configselect(
+        'local_smartcatalog/initial_display',
+        get_string('initial_display', 'local_smartcatalog'),
+        get_string('initial_display_desc', 'local_smartcatalog'),
+        'featured',
+        [
+            'featured' => get_string('initial_display_featured', 'local_smartcatalog'),
+            'all' => get_string('initial_display_all', 'local_smartcatalog'),
+        ]
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_smartcatalog/show_button_featured',
+        get_string('show_button_featured', 'local_smartcatalog'),
+        get_string('show_button_featured_desc', 'local_smartcatalog'),
+        1
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'local_smartcatalog/show_button_all',
+        get_string('show_button_all', 'local_smartcatalog'),
+        get_string('show_button_all_desc', 'local_smartcatalog'),
+        1
+    ));
     
     $ADMIN->add('localplugins', $settings);
 }

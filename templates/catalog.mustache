@@ -1,4 +1,4 @@
-<div class="local-smartcatalog-container" id="smartcatalog-app">
+<div class="local-smartcatalog-container" id="smartcatalog-app" data-initial-display="{{initial_display}}">
     <div class="sc-tabs mb-4 text-center">
         {{#show_filter_course}}
         <button class="btn btn-primary btn-lg sc-tab-btn active" data-type="course">
@@ -67,12 +67,23 @@
                 <!-- Top-level Category Buttons (Depth 0) -->
                 <div class="sc-category-level sc-category-level-0" data-depth="0">
                     <div class="sc-cat-buttons-container d-flex align-items-center flex-wrap gap-2">
-                        <button type="button" class="btn sc-cat-btn active" data-id="0" data-depth="0" data-name="{{#str}} all, local_smartcatalog {{/str}}">
+                        {{#show_button_featured}}
+                        <button type="button" class="btn sc-cat-btn sc-cat-btn-featured" data-id="featured" data-depth="0" data-name="{{#str}} featured, local_smartcatalog {{/str}}">
+                            <i class="fa fa-star text-warning me-1"></i>
+                            <span class="sc-cat-btn-name">{{#str}} featured, local_smartcatalog {{/str}}</span>
+                            {{#featured_count}}
+                            <span class="sc-cat-badge">{{featured_count}}</span>
+                            {{/featured_count}}
+                        </button>
+                        {{/show_button_featured}}
+                        {{#show_button_all}}
+                        <button type="button" class="btn sc-cat-btn" data-id="0" data-depth="0" data-name="{{#str}} all, local_smartcatalog {{/str}}">
                             <span class="sc-cat-btn-name">{{#str}} all, local_smartcatalog {{/str}}</span>
                             {{#allcoursescount}}
                             <span class="sc-cat-badge">{{allcoursescount}}</span>
                             {{/allcoursescount}}
                         </button>
+                        {{/show_button_all}}
                         {{#topcategories}}
                         <button type="button" class="btn sc-cat-btn" data-id="{{id}}" data-depth="0" data-name="{{name}}">
                             <span class="sc-cat-btn-name">{{name}}</span>

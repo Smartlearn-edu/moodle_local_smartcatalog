@@ -85,6 +85,33 @@ $show_teacher = get_config('local_smartcatalog', 'show_filter_teacher');
 $show_program = get_config('local_smartcatalog', 'show_filter_program');
 $show_course = get_config('local_smartcatalog', 'show_filter_course');
 
+$featured_courses_cfg = get_config('local_smartcatalog', 'featured_courses');
+$featured_ids = [];
+if (!empty($featured_courses_cfg)) {
+    $featured_ids = array_filter(array_map('intval', explode(',', $featured_courses_cfg)));
+}
+$featured_count = 0;
+if (!empty($featured_ids)) {
+    list($finsql, $finparams) = $DB->get_in_or_equal($featured_ids, SQL_PARAMS_NAMED, 'feat');
+    $finparams['siteid'] = SITEID;
+    $featured_count = $DB->count_records_sql(
+        "SELECT COUNT(id) FROM {course} WHERE id <> :siteid AND visible = 1 AND id $finsql",
+        $finparams
+    );
+}
+
+$initial_display = get_config('local_smartcatalog', 'initial_display') ?: 'featured';
+$show_button_featured = get_config('local_smartcatalog', 'show_button_featured');
+$show_button_featured = $show_button_featured === false ? true : (bool)$show_button_featured;
+
+$show_button_all = get_config('local_smartcatalog', 'show_button_all');
+$show_button_all = $show_button_all === false ? true : (bool)$show_button_all;
+
+// Fallback initial display if featured has no courses or featured button is disabled
+if ($initial_display === 'featured' && (!$show_button_featured || $featured_count === 0)) {
+    $initial_display = 'all';
+}
+
 $templatecontext = [
     'topcategories' => $topcategories,
     'allcoursescount' => $allcoursescount,
@@ -93,6 +120,10 @@ $templatecontext = [
     'show_filter_teacher' => $show_teacher === false ? true : (bool)$show_teacher,
     'show_filter_program' => $show_program === false ? true : (bool)$show_program,
     'show_filter_course'  => $show_course === false ? true : (bool)$show_course,
+    'show_button_featured' => $show_button_featured,
+    'show_button_all' => $show_button_all,
+    'initial_display' => $initial_display,
+    'featured_count' => $featured_count,
 ];
 
 // Fetch enabled custom fields for filtering using core API

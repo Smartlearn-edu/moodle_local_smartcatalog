@@ -61,11 +61,14 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
         $('.sc-category-level').each(function () {
             var $activeBtn = $(this).find('.sc-cat-btn.active');
             if ($activeBtn.length) {
-                var val = parseInt($activeBtn.data('id'), 10);
-                if (val > 0) {
-                    deepest = val;
-                } else if ($activeBtn.data('depth') === 0 && val === 0) {
-                    deepest = 0;
+                var rawId = $activeBtn.data('id');
+                if (rawId !== 'featured') {
+                    var val = parseInt(rawId, 10);
+                    if (val > 0) {
+                        deepest = val;
+                    } else if ($activeBtn.data('depth') === 0 && val === 0) {
+                        deepest = 0;
+                    }
                 }
             }
         });
@@ -230,17 +233,25 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             pairs.push('cf_' + encodeURIComponent(fieldName) + ':' + encodeURIComponent(val));
         });
         
-        $('.sc-category-level').each(function() {
-            var depth = $(this).data('depth');
-            var $activeBtn = $(this).find('.sc-cat-btn.active');
-            if ($activeBtn.length) {
-                var val = parseInt($activeBtn.data('id'), 10);
-                var isAll = $activeBtn.data('is-all') === 1 || $activeBtn.data('is-all') === '1';
-                if (val > 0 && !isAll) {
-                    pairs.push('category' + depth + ':' + val);
+        var isFeatured = $('.sc-category-level-0 .sc-cat-btn[data-id="featured"]').hasClass('active');
+        if (isFeatured) {
+            pairs.push('featured:1');
+        } else {
+            $('.sc-category-level').each(function() {
+                var depth = $(this).data('depth');
+                var $activeBtn = $(this).find('.sc-cat-btn.active');
+                if ($activeBtn.length) {
+                    var rawId = $activeBtn.data('id');
+                    var isAll = $activeBtn.data('is-all') === 1 || $activeBtn.data('is-all') === '1';
+                    if (rawId && rawId !== 'featured') {
+                        var val = parseInt(rawId, 10);
+                        if (val > 0 && !isAll) {
+                            pairs.push('category' + depth + ':' + val);
+                        }
+                    }
                 }
-            }
-        });
+            });
+        }
 
         var q = pairs.join(' ');
         
@@ -293,7 +304,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             '<i class="fa fa-spinner fa-spin fa-3x text-primary"></i></div>'
         );
 
-        var categoryId = getDeepestCategoryId();
+        var isFeatured = $('.sc-category-level-0 .sc-cat-btn[data-id="featured"]').hasClass('active') ? 1 : 0;
+        var categoryId = isFeatured ? 0 : getDeepestCategoryId();
         var searchVal = $('#sc-search-input').length ? $('#sc-search-input').val().trim() : '';
         var extendedSearch = $('#sc-extended-search').is(':checked') ? 1 : 0;
         var teacherId = $('#sc-teacher-select').length ? parseInt($('#sc-teacher-select').val(), 10) : 0;
@@ -320,7 +332,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 sort: sortVal,
                 hideenrolled: hideEnrolled,
                 customfields: JSON.stringify(customFields),
-                extendedsearch: extendedSearch
+                extendedsearch: extendedSearch,
+                featured: isFeatured
             }
         };
 
@@ -395,7 +408,9 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 e.preventDefault();
                 var $btn = $(this);
                 var depth = parseInt($btn.data('depth'), 10);
-                var catId = parseInt($btn.data('id'), 10);
+                var rawId = $btn.data('id');
+                var isFeatured = (rawId === 'featured');
+                var catId = isFeatured ? 0 : parseInt(rawId, 10);
                 var catName = $btn.data('name');
                 var isAll = $btn.data('is-all') === 1 || $btn.data('is-all') === '1';
 
@@ -413,7 +428,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 removeDeeper(depth);
 
                 if (depth === 0) {
-                    if (catId > 0) {
+                    if (!isFeatured && catId > 0) {
                         loadSubcategories(catId, catName, 1);
                     }
                 } else {
@@ -491,6 +506,48 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                     });
                 }
             });
+
+            var initialDisplay = $('#smartcatalog-app').data('initial-display') || 'featured';
+            
+            if (params.featured === '1') {
+                var $featBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="featured"]');
+                if ($featBtn.length) {
+                    $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
+                    $featBtn.addClass('active');
+                }
+            } else if (params.category0) {
+                // Category path will be restored by restoreCategoryPath
+            } else {
+                if (initialDisplay === 'featured') {
+                    var $featBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="featured"]');
+                    if ($featBtn.length) {
+                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
+                        $featBtn.addClass('active');
+                    } else {
+                        var $allBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="0"]');
+                        if ($allBtn.length) {
+                            $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
+                            $allBtn.addClass('active');
+                        }
+                    }
+                } else {
+                    var $allBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="0"]');
+                    if ($allBtn.length) {
+                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
+                        $allBtn.addClass('active');
+                    } else {
+                        var $firstCat = $('.sc-category-level-0 .sc-cat-btn:not([data-id="featured"])').first();
+                        if ($firstCat.length) {
+                            $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
+                            $firstCat.addClass('active');
+                            var firstId = parseInt($firstCat.data('id'), 10);
+                            if (firstId > 0) {
+                                loadSubcategories(firstId, $firstCat.data('name'), 1);
+                            }
+                        }
+                    }
+                }
+            }
 
             // Initial data load after restoring category path.
             restoreCategoryPath(params, 0).always(function() {

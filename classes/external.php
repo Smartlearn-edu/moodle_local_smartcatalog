@@ -34,11 +34,12 @@ class external extends external_api
             'hideenrolled' => new external_value(\PARAM_INT, 'Hide enrolled', \VALUE_DEFAULT, 0),
             'sort' => new external_value(\PARAM_ALPHA, 'Sorting', \VALUE_DEFAULT, 'newest'),
             'customfields' => new external_value(\PARAM_RAW, 'JSON encoded custom field filters', \VALUE_DEFAULT, ''),
-            'extendedsearch' => new external_value(\PARAM_INT, 'Whether to extend search to description and tags', \VALUE_DEFAULT, 0)
+            'extendedsearch' => new external_value(\PARAM_INT, 'Whether to extend search to description and tags', \VALUE_DEFAULT, 0),
+            'featured' => new external_value(\PARAM_INT, 'Whether to filter by featured courses', \VALUE_DEFAULT, 0)
         ]);
     }
 
-    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0)
+    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0, $featured = 0)
     {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
@@ -54,7 +55,8 @@ class external extends external_api
             'hideenrolled' => $hideenrolled,
             'sort' => $sort,
             'customfields' => $customfields,
-            'extendedsearch' => $extendedsearch
+            'extendedsearch' => $extendedsearch,
+            'featured' => $featured
         ]);
 
         $context = context_system::instance();
@@ -68,6 +70,21 @@ class external extends external_api
                     LEFT JOIN {course_categories} cc ON cc.id = c.category
                     WHERE c.id != :siteid";
             $sqlparams = ['siteid' => SITEID];
+
+            if (!empty($params['featured'])) {
+                $featuredsetting = get_config('local_smartcatalog', 'featured_courses');
+                $featuredids = [];
+                if (!empty($featuredsetting)) {
+                    $featuredids = array_filter(array_map('intval', explode(',', $featuredsetting)));
+                }
+                if (!empty($featuredids)) {
+                    list($finsql, $finparams) = $DB->get_in_or_equal($featuredids, SQL_PARAMS_NAMED, 'feat');
+                    $sql .= " AND c.id $finsql";
+                    $sqlparams = array_merge($sqlparams, $finparams);
+                } else {
+                    $sql .= " AND 1 = 0";
+                }
+            }
 
             if (!empty($params['categoryid'])) {
                 // Get courses within category AND all its descendant subcategories.
