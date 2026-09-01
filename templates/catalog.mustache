@@ -19,8 +19,8 @@
 
     <div class="sc-filters card p-3 mb-4 border-0 shadow-sm rounded-3">
         <div id="sc-course-filters">
-            <div class="row mb-3 align-items-start">
-                <div class="col-lg-4 col-md-5 mb-2">
+            <div class="d-flex align-items-start flex-wrap gap-3 mb-3 sc-top-filter-bar">
+                <div class="sc-filter-item sc-filter-item-search mb-2" style="flex: 0 1 340px; min-width: 250px;">
                     <label class="sc-filter-label fw-bold mb-1 d-block">{{#str}} search, local_smartcatalog {{/str}}</label>
                     <div class="input-group">
                         <div class="input-group-prepend">
@@ -40,7 +40,7 @@
                     </div>
                 </div>
 
-                <div class="col-lg-3 col-md-3 mb-2">
+                <div class="sc-filter-item sc-filter-item-sort mb-2" style="flex: 0 0 auto; min-width: 170px;">
                     <label class="sc-filter-label fw-bold mb-1 d-block">Sort By</label>
                     <select id="sc-sort-select" class="form-select">
                         <option value="newest">Most Recent</option>
@@ -51,7 +51,7 @@
                 </div>
 
                 {{#show_filter_teacher}}
-                <div class="col-lg-5 col-md-4 mb-2">
+                <div class="sc-filter-item sc-filter-item-teacher mb-2" style="flex: 0 1 260px; min-width: 200px; max-width: 380px;">
                     <label class="sc-filter-label fw-bold mb-1 d-block">{{#str}} type_teacher, local_smartcatalog {{/str}}</label>
                     <select id="sc-teacher-select" class="form-select">
                         <option value="0">All Teachers</option>
