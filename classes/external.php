@@ -511,7 +511,11 @@ class external extends external_api
 
     public static function get_subcategories($categoryid)
     {
-        global $DB;
+        global $DB, $PAGE;
+
+        if (!$PAGE->has_set_url()) {
+            $PAGE->set_url(new \moodle_url('/'));
+        }
 
         $params = self::validate_parameters(self::get_subcategories_parameters(), [
             'categoryid' => $categoryid
@@ -521,17 +525,57 @@ class external extends external_api
         $PAGE->set_context($context);
 
         $subcategories = [];
+        $parentinfo = null;
 
-        $cats = $DB->get_records('course_categories', ['parent' => $params['categoryid'], 'visible' => 1], 'sortorder ASC', 'id, name');
+        $allcats = $DB->get_records('course_categories', ['visible' => 1], 'sortorder ASC', 'id, name, parent, path');
 
-        foreach ($cats as $cat) {
-            $subcategories[] = [
-                'id' => (int)$cat->id,
-                'name' => format_string($cat->name, true, ['context' => $context])
+        // Direct course counts per category.
+        $directcounts = $DB->get_records_sql_menu(
+            "SELECT cc.id, COUNT(c.id) 
+             FROM {course_categories} cc 
+             LEFT JOIN {course} c ON c.category = cc.id AND c.id <> :siteid AND c.visible = 1
+             WHERE cc.visible = 1
+             GROUP BY cc.id",
+            ['siteid' => SITEID]
+        );
+
+        if (!empty($params['categoryid']) && isset($allcats[$params['categoryid']])) {
+            $parentcat = $allcats[$params['categoryid']];
+            $parentcount = 0;
+            foreach ($allcats as $c) {
+                if ($c->id == $parentcat->id || strpos($c->path, $parentcat->path . '/') === 0) {
+                    $parentcount += isset($directcounts[$c->id]) ? (int)$directcounts[$c->id] : 0;
+                }
+            }
+            $parentinfo = [
+                'id' => (int)$parentcat->id,
+                'name' => format_string($parentcat->name, true, ['context' => $context]),
+                'coursecount' => $parentcount
             ];
         }
 
-        return ['categories' => $subcategories];
+        foreach ($allcats as $cat) {
+            if ((int)$cat->parent === (int)$params['categoryid']) {
+                $count = 0;
+                foreach ($allcats as $child) {
+                    if ($child->id == $cat->id || strpos($child->path, $cat->path . '/') === 0) {
+                        $count += isset($directcounts[$child->id]) ? (int)$directcounts[$child->id] : 0;
+                    }
+                }
+                $subcategories[] = [
+                    'id' => (int)$cat->id,
+                    'name' => format_string($cat->name, true, ['context' => $context]),
+                    'coursecount' => $count
+                ];
+            }
+        }
+
+        $result = ['categories' => $subcategories];
+        if ($parentinfo !== null) {
+            $result['parent'] = $parentinfo;
+        }
+
+        return $result;
     }
 
     public static function get_subcategories_returns()
@@ -540,9 +584,15 @@ class external extends external_api
             'categories' => new external_multiple_structure(
                 new external_single_structure([
                     'id' => new external_value(\PARAM_INT, 'Category ID'),
-                    'name' => new external_value(\PARAM_RAW, 'Category name')
+                    'name' => new external_value(\PARAM_RAW, 'Category name'),
+                    'coursecount' => new external_value(\PARAM_INT, 'Course count', \VALUE_OPTIONAL)
                 ])
-            )
+            ),
+            'parent' => new external_single_structure([
+                'id' => new external_value(\PARAM_INT, 'Parent category ID'),
+                'name' => new external_value(\PARAM_RAW, 'Parent category name'),
+                'coursecount' => new external_value(\PARAM_INT, 'Course count', \VALUE_OPTIONAL)
+            ], 'Parent category info', \VALUE_OPTIONAL)
         ]);
     }
 }

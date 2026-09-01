@@ -11,7 +11,9 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
         return Str.get_strings([
             {key: 'subcategory', component: 'local_smartcatalog'},
             {key: 'subsubcategory', component: 'local_smartcatalog'},
-            {key: 'all', component: 'local_smartcatalog'}
+            {key: 'all', component: 'local_smartcatalog'},
+            {key: 'all_in_category', component: 'local_smartcatalog'},
+            {key: 'subcategories', component: 'local_smartcatalog'}
         ]).then(function (strings) {
             depthLabels = strings;
             return;
@@ -19,7 +21,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
     }
 
     /**
-     * Get the label for a dropdown at a given depth.
+     * Get the label for a subcategory row at a given depth.
      * @param {number} depth
      * @return {string}
      */
@@ -41,29 +43,43 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
     }
 
     /**
-     * Get the deepest selected category ID from all cascading dropdowns.
+     * Get the "All in [Parent]" text.
+     * @param {string} parentName
+     * @return {string}
+     */
+    function getAllInParentText(parentName) {
+        var str = depthLabels[3] || 'All in {$a}';
+        return str.replace('{$a}', parentName);
+    }
+
+    /**
+     * Get the deepest selected category ID from all active buttons.
      * @return {number}
      */
     function getDeepestCategoryId() {
-        var selects = $('#sc-cascading-filters .sc-category-dropdown');
         var deepest = 0;
-        selects.each(function () {
-            var val = parseInt($(this).val(), 10);
-            if (val > 0) {
-                deepest = val;
+        $('.sc-category-level').each(function () {
+            var $activeBtn = $(this).find('.sc-cat-btn.active');
+            if ($activeBtn.length) {
+                var val = parseInt($activeBtn.data('id'), 10);
+                if (val > 0) {
+                    deepest = val;
+                } else if ($activeBtn.data('depth') === 0 && val === 0) {
+                    deepest = 0;
+                }
             }
         });
         return deepest;
     }
 
     /**
-     * Remove all subcategory dropdowns deeper than the given depth.
+     * Remove all subcategory button rows deeper than the given depth.
      * @param {number} depth
      */
     function removeDeeper(depth) {
-        $('#sc-cascading-filters .sc-filter-group').each(function () {
+        $('#sc-cascading-subcategories .sc-category-level').each(function () {
             if (parseInt($(this).data('depth'), 10) > depth) {
-                $(this).fadeOut(200, function () {
+                $(this).slideUp(200, function () {
                     $(this).remove();
                 });
             }
@@ -71,12 +87,13 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
     }
 
     /**
-     * Fetch subcategories for a parentId and append a new dropdown.
+     * Fetch subcategories for a parentId and render a new row of buttons.
      * @param {number} parentId
+     * @param {string} parentName
      * @param {number} depth
      * @return {Promise}
      */
-    function loadSubcategories(parentId, depth) {
+    function loadSubcategories(parentId, parentName, depth) {
         if (!parentId || parentId === 0) {
             return $.Deferred().resolve().promise();
         }
@@ -86,61 +103,56 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             args: {categoryid: parentId}
         };
 
-        return Ajax.call([request])[0].then(function (response) {
+        return Ajax.call([request], true, false)[0].then(function (response) {
             if (!response.categories || response.categories.length === 0) {
-                // No subcategories – nothing to add.
+                // No subcategories – remove deeper levels.
+                removeDeeper(depth - 1);
                 return;
             }
 
+            // Remove any deeper levels beyond this depth.
+            removeDeeper(depth - 1);
+
             var label = getLabelForDepth(depth);
-            var allText = getAllText();
+            var parentObj = response.parent || {id: parentId, name: parentName, coursecount: 0};
+            var allInLabel = getAllInParentText(parentObj.name);
 
-            var $group = $('<div class="sc-filter-group mr-3 mb-2" data-depth="' + depth + '" style="display:none;"></div>');
-            var $label = $('<label class="sc-filter-label font-weight-bold mb-1 d-block"></label>').text(label);
-            var $select = $('<select class="form-control custom-select sc-category-dropdown" data-depth="' + depth + '"></select>');
+            var $level = $('<div class="sc-category-level sc-subcategory-row sc-category-level-' + depth + '" data-depth="' + depth + '" style="display:none;"></div>');
+            var $inner = $('<div class="d-flex align-items-center flex-wrap gap-2"></div>');
 
-            $select.append($('<option></option>').val(0).text(allText));
+            var $labelBadge = $('<div class="sc-subcat-level-indicator me-1 mb-1 text-muted d-flex align-items-center">' +
+                '<i class="fa fa-angle-right me-1 text-primary"></i>' +
+                '<span class="fw-bold" style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px;">' + label + ':</span>' +
+                '</div>');
+            $inner.append($labelBadge);
 
+            var $buttonsContainer = $('<div class="sc-cat-buttons-container d-flex align-items-center flex-wrap gap-2"></div>');
+
+            // 1. "All in [Parent]" button
+            var allBadgeHtml = (parentObj.coursecount !== undefined && parentObj.coursecount > 0) ?
+                '<span class="sc-cat-badge">' + parentObj.coursecount + '</span>' : '';
+            var $allBtn = $('<button type="button" class="btn sc-cat-btn sc-cat-btn-sub active" data-id="' + parentObj.id + '" data-depth="' + depth + '" data-name="' + parentObj.name + '" data-is-all="1">' +
+                '<span class="sc-cat-btn-name">' + allInLabel + '</span>' + allBadgeHtml +
+                '</button>');
+            $buttonsContainer.append($allBtn);
+
+            // 2. Child subcategory buttons
             $.each(response.categories, function (i, cat) {
-                $select.append($('<option></option>').val(cat.id).text(cat.name));
+                var catBadgeHtml = (cat.coursecount !== undefined && cat.coursecount > 0) ?
+                    '<span class="sc-cat-badge">' + cat.coursecount + '</span>' : '';
+                var $catBtn = $('<button type="button" class="btn sc-cat-btn sc-cat-btn-sub" data-id="' + cat.id + '" data-depth="' + depth + '" data-name="' + cat.name + '">' +
+                    '<span class="sc-cat-btn-name">' + cat.name + '</span>' + catBadgeHtml +
+                    '</button>');
+                $buttonsContainer.append($catBtn);
             });
 
-            $group.append($label).append($select);
+            $inner.append($buttonsContainer);
+            $level.append($inner);
 
-            // Add a subtle arrow indicator between filter groups.
-            var $arrow = $('<div class="sc-filter-arrow mr-3 mb-2" data-depth="' + depth + '" style="display:none;">' +
-                '<i class="fa fa-chevron-right text-muted"></i></div>');
+            $('#sc-cascading-subcategories').append($level);
+            $level.slideDown(250);
 
-            $('#sc-cascading-filters').append($arrow).append($group);
-
-            // Animate in.
-            $arrow.fadeIn(250);
-            $group.fadeIn(250);
-
-            // Bind change on this new select.
-            $select.on('change', function () {
-                var newDepth = parseInt($(this).data('depth'), 10);
-                var selectedId = parseInt($(this).val(), 10);
-
-                // Remove deeper levels.
-                removeDeeper(newDepth);
-                // Also remove deeper arrows.
-                $('#sc-cascading-filters .sc-filter-arrow').each(function () {
-                    if (parseInt($(this).data('depth'), 10) > newDepth) {
-                        $(this).remove();
-                    }
-                });
-
-                // Load subcategories if a category is selected.
-                if (selectedId > 0) {
-                    loadSubcategories(selectedId, newDepth + 1);
-                }
-
-                // Reload results.
-                loadData();
-            });
-
-            return $select;
+            return $level;
         }).fail(function (ex) {
             console.error('Error loading subcategories', ex);
         });
@@ -218,11 +230,15 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             pairs.push('cf_' + encodeURIComponent(fieldName) + ':' + encodeURIComponent(val));
         });
         
-        $('#sc-cascading-filters .sc-category-dropdown').each(function() {
+        $('.sc-category-level').each(function() {
             var depth = $(this).data('depth');
-            var val = parseInt($(this).val(), 10);
-            if (val > 0) {
-                pairs.push('category' + depth + ':' + val);
+            var $activeBtn = $(this).find('.sc-cat-btn.active');
+            if ($activeBtn.length) {
+                var val = parseInt($activeBtn.data('id'), 10);
+                var isAll = $activeBtn.data('is-all') === 1 || $activeBtn.data('is-all') === '1';
+                if (val > 0 && !isAll) {
+                    pairs.push('category' + depth + ':' + val);
+                }
             }
         });
 
@@ -230,17 +246,18 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
         
         var url = new URL(window.location);
         if (q) {
-            // Encode the string, but replace the encoded colon (%3A) back to literal colon for cleaner URLs like moodle.org
-            url.search = '?q=' + encodeURIComponent(q).replace(/%3A/g, ':');
+            url.searchParams.set('q', q);
+            // Replace encoded colon (%3A) back to literal colon for cleaner URLs
+            url.search = url.search.replace(/%3A/g, ':');
         } else {
-            url.search = '';
+            url.searchParams.delete('q');
         }
         
         window.history.replaceState({}, '', url);
     }
 
     /**
-     * Recursively restore category dropdowns from URL params.
+     * Recursively restore category buttons from URL params.
      * @param {Object} params
      * @param {number} depth
      * @return {Promise}
@@ -248,12 +265,18 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
     function restoreCategoryPath(params, depth) {
         var catId = params['category' + depth];
         if (catId) {
-            var $select = $('#sc-cascading-filters .sc-category-dropdown[data-depth="' + depth + '"]');
-            if ($select.length) {
-                $select.val(catId);
-                return loadSubcategories(catId, depth + 1).then(function() {
-                    return restoreCategoryPath(params, depth + 1);
-                });
+            catId = parseInt(catId, 10);
+            var $level = $('.sc-category-level[data-depth="' + depth + '"]');
+            if ($level.length) {
+                var $btn = $level.find('.sc-cat-btn[data-id="' + catId + '"]:not([data-is-all="1"])');
+                if ($btn.length) {
+                    $level.find('.sc-cat-btn').removeClass('active');
+                    $btn.addClass('active');
+                    var catName = $btn.data('name');
+                    return loadSubcategories(catId, catName, depth + 1).then(function() {
+                        return restoreCategoryPath(params, depth + 1);
+                    });
+                }
             }
         }
         return $.Deferred().resolve().promise();
@@ -301,7 +324,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             }
         };
 
-        Ajax.call([request])[0].done(function (response) {
+        Ajax.call([request], true, false)[0].done(function (response) {
             var templateName = 'local_smartcatalog/course_card';
             if (currentType === 'program') {
                 templateName = 'local_smartcatalog/program_card';
@@ -367,21 +390,36 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 loadData();
             });
 
-            // Main category (depth 0) change handler.
-            $('#sc-category-select').on('change', function () {
-                var selectedId = parseInt($(this).val(), 10);
+            // Category button click handler (delegated on #sc-category-navigation).
+            $(document).on('click', '#sc-category-navigation .sc-cat-btn', function (e) {
+                e.preventDefault();
+                var $btn = $(this);
+                var depth = parseInt($btn.data('depth'), 10);
+                var catId = parseInt($btn.data('id'), 10);
+                var catName = $btn.data('name');
+                var isAll = $btn.data('is-all') === 1 || $btn.data('is-all') === '1';
 
-                // Remove all sub-levels.
-                removeDeeper(0);
-                $('#sc-cascading-filters .sc-filter-arrow').each(function () {
-                    if (parseInt($(this).data('depth'), 10) > 0) {
-                        $(this).remove();
+                var $level = $btn.closest('.sc-category-level');
+
+                if ($btn.hasClass('active')) {
+                    return;
+                }
+
+                // Set active button in current depth level.
+                $level.find('.sc-cat-btn').removeClass('active');
+                $btn.addClass('active');
+
+                // Remove any deeper subcategory levels.
+                removeDeeper(depth);
+
+                if (depth === 0) {
+                    if (catId > 0) {
+                        loadSubcategories(catId, catName, 1);
                     }
-                });
-
-                // If a real category is selected, load its subcategories.
-                if (selectedId > 0) {
-                    loadSubcategories(selectedId, 1);
+                } else {
+                    if (!isAll && catId > 0) {
+                        loadSubcategories(catId, catName, depth + 1);
+                    }
                 }
 
                 if (currentType === 'course') {

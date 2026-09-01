@@ -29,11 +29,39 @@ $PAGE->add_body_class('smartcatalog-fullwidth');
 // Require login
 // require_login(); // Disabled to allow non-logged-in visitors to see the catalog
 
-// Fetch only top-level categories for the initial filter dropdown.
-$topcats = $DB->get_records('course_categories', ['parent' => 0, 'visible' => 1], 'sortorder ASC', 'id, name');
+// Fetch all visible categories to calculate hierarchical course counts.
+$allcats = $DB->get_records('course_categories', ['visible' => 1], 'sortorder ASC', 'id, name, parent, path');
+
+// Direct course counts per category.
+$directcounts = $DB->get_records_sql_menu(
+    "SELECT cc.id, COUNT(c.id)
+     FROM {course_categories} cc
+     LEFT JOIN {course} c ON c.category = cc.id AND c.id <> :siteid AND c.visible = 1
+     WHERE cc.visible = 1
+     GROUP BY cc.id",
+    ['siteid' => SITEID]
+);
+
+$allcoursescount = 0;
+if (!empty($directcounts)) {
+    $allcoursescount = (int)array_sum($directcounts);
+}
+
 $topcategories = [];
-foreach ($topcats as $cat) {
-    $topcategories[] = ['id' => (int)$cat->id, 'name' => format_string($cat->name)];
+foreach ($allcats as $cat) {
+    if ((int)$cat->parent === 0) {
+        $count = 0;
+        foreach ($allcats as $child) {
+            if ($child->id == $cat->id || strpos($child->path, $cat->path . '/') === 0) {
+                $count += isset($directcounts[$child->id]) ? (int)$directcounts[$child->id] : 0;
+            }
+        }
+        $topcategories[] = [
+            'id' => (int)$cat->id,
+            'name' => format_string($cat->name),
+            'coursecount' => $count,
+        ];
+    }
 }
 
 // Fetch all teachers for the teacher dropdown filter.
@@ -59,6 +87,7 @@ $show_course = get_config('local_smartcatalog', 'show_filter_course');
 
 $templatecontext = [
     'topcategories' => $topcategories,
+    'allcoursescount' => $allcoursescount,
     'teachers' => $teachers,
     'customfield_filters' => [],
     'show_filter_teacher' => $show_teacher === false ? true : (bool)$show_teacher,
