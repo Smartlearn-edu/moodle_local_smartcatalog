@@ -90,6 +90,14 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
     }
 
     /**
+     * Get the active language code.
+     * @return {string}
+     */
+    function getCurrentLang() {
+        return $('html').attr('lang') || (Config && Config.language) || (typeof M !== 'undefined' && M.cfg && M.cfg.lang) || '';
+    }
+
+    /**
      * Fetch subcategories for a parentId and render a new row of buttons.
      * @param {number} parentId
      * @param {string} parentName
@@ -103,10 +111,13 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
 
         var request = {
             methodname: 'local_smartcatalog_get_subcategories',
-            args: {categoryid: parentId}
+            args: {
+                categoryid: parentId,
+                lang: getCurrentLang()
+            }
         };
 
-        return Ajax.call([request], true, false)[0].then(function (response) {
+        return Ajax.call([request], true, true)[0].then(function (response) {
             if (!response.categories || response.categories.length === 0) {
                 // No subcategories – remove deeper levels.
                 removeDeeper(depth - 1);
@@ -333,11 +344,12 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                 hideenrolled: hideEnrolled,
                 customfields: JSON.stringify(customFields),
                 extendedsearch: extendedSearch,
-                featured: isFeatured
+                featured: isFeatured,
+                lang: getCurrentLang()
             }
         };
 
-        Ajax.call([request], true, false)[0].done(function (response) {
+        Ajax.call([request], true, true)[0].done(function (response) {
             var templateName = 'local_smartcatalog/course_card';
             if (currentType === 'program') {
                 templateName = 'local_smartcatalog/program_card';

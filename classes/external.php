@@ -35,11 +35,12 @@ class external extends external_api
             'sort' => new external_value(\PARAM_ALPHA, 'Sorting', \VALUE_DEFAULT, 'newest'),
             'customfields' => new external_value(\PARAM_RAW, 'JSON encoded custom field filters', \VALUE_DEFAULT, ''),
             'extendedsearch' => new external_value(\PARAM_INT, 'Whether to extend search to description and tags', \VALUE_DEFAULT, 0),
-            'featured' => new external_value(\PARAM_INT, 'Whether to filter by featured courses', \VALUE_DEFAULT, 0)
+            'featured' => new external_value(\PARAM_INT, 'Whether to filter by featured courses', \VALUE_DEFAULT, 0),
+            'lang' => new external_value(\PARAM_LANG, 'Language code', \VALUE_DEFAULT, '')
         ]);
     }
 
-    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0, $featured = 0)
+    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0, $featured = 0, $lang = '')
     {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
@@ -56,8 +57,13 @@ class external extends external_api
             'sort' => $sort,
             'customfields' => $customfields,
             'extendedsearch' => $extendedsearch,
-            'featured' => $featured
+            'featured' => $featured,
+            'lang' => $lang
         ]);
+
+        if (!empty($params['lang'])) {
+            force_current_language($params['lang']);
+        }
 
         $context = context_system::instance();
         $PAGE->set_context($context);
@@ -283,33 +289,33 @@ class external extends external_api
                                     $value = (string) $data->export_value();
                                 }
                                 
-                                $plainvalue = trim(strip_tags((string)$value));
-                                if (!empty($plainvalue)) {
-                                    // Split the value into individual items (by newlines, <br>, or <li>).
-                                    $rawhtml = util::format_mlang_string($value, $coursecontext);
-                                    // Extract <li> items if present.
-                                    if (preg_match_all('/<li[^>]*>(.*?)<\/li>/si', $rawhtml, $matches)) {
-                                        foreach ($matches[1] as $item) {
-                                            $clean = trim(strip_tags($item));
-                                            if (!empty($clean)) {
-                                                $skillitems[] = ['text' => util::format_mlang_string($clean, $coursecontext)];
+                                if ($value !== '' && $value !== null) {
+                                    $rawhtml = util::format_mlang_string((string)$value, $coursecontext);
+                                    if (trim($rawhtml) !== '') {
+                                        // Extract <li> items if present.
+                                        if (preg_match_all('/<li[^>]*>(.*?)<\/li>/si', $rawhtml, $matches)) {
+                                            foreach ($matches[1] as $item) {
+                                                $clean = trim(strip_tags($item));
+                                                if (!empty($clean)) {
+                                                    $skillitems[] = ['text' => $clean];
+                                                }
+                                            }
+                                        } else {
+                                            // Split by newlines or <br> tags.
+                                            $lines = preg_split('/(<br\s*\/?>|\n|\r\n)/', strip_tags($rawhtml, '<br>'), -1, PREG_SPLIT_NO_EMPTY);
+                                            foreach ($lines as $line) {
+                                                $clean = trim(strip_tags($line));
+                                                // Remove bullet chars like •, -, *.
+                                                $clean = ltrim($clean, "•·-*– \t\n\r\0\x0B");
+                                                $clean = trim($clean);
+                                                if (!empty($clean)) {
+                                                    $skillitems[] = ['text' => $clean];
+                                                }
                                             }
                                         }
-                                    } else {
-                                        // Split by newlines or <br> tags.
-                                        $lines = preg_split('/(<br\s*\/?>|\n|\r\n)/', strip_tags($rawhtml, '<br>'), -1, PREG_SPLIT_NO_EMPTY);
-                                        foreach ($lines as $line) {
-                                            $clean = trim(strip_tags($line));
-                                            // Remove bullet chars like •, -, *.
-                                            $clean = ltrim($clean, '•·\-\*– ');
-                                            $clean = trim($clean);
-                                            if (!empty($clean)) {
-                                                $skillitems[] = ['text' => util::format_mlang_string($clean, $coursecontext)];
-                                            }
-                                        }
+                                        $hasskills = !empty($skillitems);
+                                        break;
                                     }
-                                    $hasskills = !empty($skillitems);
-                                    break;
                                 }
                             }
                         }
@@ -528,11 +534,12 @@ class external extends external_api
     public static function get_subcategories_parameters()
     {
         return new external_function_parameters([
-            'categoryid' => new external_value(\PARAM_INT, 'Parent category ID (0 for top-level)')
+            'categoryid' => new external_value(\PARAM_INT, 'Parent category ID (0 for top-level)'),
+            'lang' => new external_value(\PARAM_LANG, 'Language code', \VALUE_DEFAULT, '')
         ]);
     }
 
-    public static function get_subcategories($categoryid)
+    public static function get_subcategories($categoryid, $lang = '')
     {
         global $DB, $PAGE;
 
@@ -541,8 +548,13 @@ class external extends external_api
         }
 
         $params = self::validate_parameters(self::get_subcategories_parameters(), [
-            'categoryid' => $categoryid
+            'categoryid' => $categoryid,
+            'lang' => $lang
         ]);
+
+        if (!empty($params['lang'])) {
+            force_current_language($params['lang']);
+        }
 
         $context = context_system::instance();
         $PAGE->set_context($context);

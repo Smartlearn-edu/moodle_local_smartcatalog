@@ -11,7 +11,7 @@
                     <h5 class="card-title fw-bold mb-3 sc-title-clamp">{{name}}</h5>
                 </a>
                 
-                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-outline-primary w-100 rounded-pill sc-view-btn mb-1">View Course</a>
+                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-outline-primary w-100 rounded-pill sc-view-btn mb-1">{{#str}} view_course, local_smartcatalog {{/str}}</a>
             </div>
             
             <div class="px-3 pb-2">
@@ -27,7 +27,7 @@
                         <img src="{{imageurl}}" class="rounded-circle me-2 flex-shrink-0" width="32" height="32" alt="{{name}}">
                         <div class="text-truncate" style="min-width: 0;">
                             <span class="d-block text-dark fw-bold text-truncate" style="font-size: 0.85rem; line-height: 1.2;">{{name}}</span>
-                            <span class="d-block text-muted" style="font-size: 0.75rem;">Teacher</span>
+                            <span class="d-block text-muted" style="font-size: 0.75rem;">{{#str}} type_teacher, local_smartcatalog {{/str}}</span>
                         </div>
                     </a>
                     {{/teachers}}

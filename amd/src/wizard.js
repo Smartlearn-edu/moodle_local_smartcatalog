@@ -4,6 +4,10 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         historyPath: [] // array of objects {id, name, html}
     };
 
+    function getCurrentLang() {
+        return $('html').attr('lang') || (Config && Config.language) || (typeof M !== 'undefined' && M.cfg && M.cfg.lang) || '';
+    }
+
     function renderLoader() {
         var loaderHtml = '<div class="col-12 py-5 text-center"><i class="fa fa-spinner fa-spin fa-3x text-primary"></i></div>';
         $('.sc-wizard-grid').html(loaderHtml);
@@ -47,10 +51,13 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
 
         var request = {
             methodname: 'local_smartcatalog_get_subcategories',
-            args: {categoryid: categoryId}
+            args: {
+                categoryid: categoryId,
+                lang: getCurrentLang()
+            }
         };
 
-        Ajax.call([request], true, false)[0].done(function (response) {
+        Ajax.call([request], true, true)[0].done(function (response) {
             if (response.categories && response.categories.length > 0) {
                 // Render Subcategories recursively
                 var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title" style="color: var(--primary);">Choose your next step in ' + categoryName + '</h2>' +
@@ -86,11 +93,12 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                 sort: 'newest',
                 hideenrolled: 0,
                 customfields: '{}',
-                extendedsearch: 0
+                extendedsearch: 0,
+                lang: getCurrentLang()
             }
         };
 
-        Ajax.call([request], true, false)[0].done(function (response) {
+        Ajax.call([request], true, true)[0].done(function (response) {
             var newHtml = '<h2 class="mb-5 font-weight-bold text-success sc-wizard-title">Available Courses for ' + categoryName + '</h2>';
             
             if (response.items.length === 0) {

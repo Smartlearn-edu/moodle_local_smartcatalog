@@ -47,10 +47,10 @@ class util {
         // If multilang2 tags ({mlang ...}) are still present, explicitly process them through filter_multilang2.
         if (stripos($result, '{mlang') !== false) {
             if (class_exists('\\filter_multilang2\\text_filter')) {
-                $filter = new \filter_multilang2\text_filter($context, []);
+                $filter = new \filter_multilang2\text_filter();
                 $result = $filter->filter($result);
             } else if (class_exists('filter_multilang2')) {
-                $filter = new \filter_multilang2($context, []);
+                $filter = new \filter_multilang2();
                 $result = $filter->filter($result);
             }
         }
@@ -96,10 +96,20 @@ class util {
         // Double check for any unresolved multilang2 tags.
         if (stripos($result, '{mlang') !== false) {
             if (class_exists('\\filter_multilang2\\text_filter')) {
-                $filter = new \filter_multilang2\text_filter($context, []);
+                $filter = new \filter_multilang2\text_filter();
                 $result = $filter->filter($result);
             } else if (class_exists('filter_multilang2')) {
-                $filter = new \filter_multilang2($context, []);
+                $filter = new \filter_multilang2();
+                $result = $filter->filter($result);
+            }
+        }
+
+        if (stripos($result, 'multilang') !== false) {
+            if (class_exists('\\filter_multilang\\text_filter')) {
+                $filter = new \filter_multilang\text_filter($context, []);
+                $result = $filter->filter($result);
+            } else if (class_exists('filter_multilang')) {
+                $filter = new \filter_multilang($context, []);
                 $result = $filter->filter($result);
             }
         }

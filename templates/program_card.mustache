@@ -12,14 +12,14 @@
                         <h4 class="card-title fw-bold mb-1">{{name}}</h4>
                     </a>
                     {{#isallocated}}
-                        <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle me-1"></i> Enrolled</span>
+                        <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle me-1"></i> {{#str}} enrolled, local_smartcatalog {{/str}}</span>
                     {{/isallocated}}
                 </div>
                 
                 <div class="d-flex align-items-center text-muted mb-3" style="font-size: 0.9rem;">
-                    <span class="me-3"><i class="fa fa-book me-1"></i> {{itemscount}} Courses</span>
+                    <span class="me-3"><i class="fa fa-book me-1"></i> {{itemscount}} {{#str}} type_course, local_smartcatalog {{/str}}</span>
                     {{#allocationcompleted}}
-                    <span class="text-success"><i class="fa fa-trophy me-1"></i> Completed</span>
+                    <span class="text-success"><i class="fa fa-trophy me-1"></i> {{#str}} completed, local_smartcatalog {{/str}}</span>
                     {{/allocationcompleted}}
                 </div>
                 
@@ -28,7 +28,7 @@
                 </div>
                 
                 <div class="mt-auto pt-3 border-top d-flex justify-content-end">
-                    <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-outline-primary rounded-pill sc-view-btn px-5">View Program</a>
+                    <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-outline-primary rounded-pill sc-view-btn px-5">{{#str}} view_program, local_smartcatalog {{/str}}</a>
                 </div>
             </div>
         </div>
@@ -37,13 +37,13 @@
         <div class="sc-hover-popup rounded-3" style="width: 380px;">
             <div class="sc-popup-header">
                 <h6 class="sc-popup-title fw-bold mb-1">{{name}}</h6>
-                <span class="sc-popup-badge badge">Program</span>
+                <span class="sc-popup-badge badge">{{#str}} type_program, local_smartcatalog {{/str}}</span>
             </div>
 
             <div class="sc-popup-meta">
                 <div class="sc-popup-meta-item">
                     <i class="fa fa-book"></i>
-                    <span>{{itemscount}} Courses included</span>
+                    <span>{{itemscount}} {{#str}} courses_included, local_smartcatalog {{/str}}</span>
                 </div>
             </div>
 
@@ -53,7 +53,7 @@
 
             <div class="sc-popup-action text-center mt-3">
                 <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-primary w-100 rounded-pill sc-popup-btn">
-                    <i class="fa fa-eye me-1"></i> View Program
+                    <i class="fa fa-eye me-1"></i> {{#str}} view_program, local_smartcatalog {{/str}}
                 </a>
             </div>
         </div>
