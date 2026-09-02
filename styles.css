@@ -444,29 +444,58 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     width: 25px;
 }
 
-/* Modifiers for when popup has to show on the left to avoid overflow */
-.sc-hover-popup.sc-popup-left {
-    left: auto;
-    right: calc(100% + 15px);
+/* Modifiers for when popup has to flip to avoid screen edge overflow */
+.sc-hover-popup.sc-popup-flip,
+.sc-hover-popup.sc-popup-left,
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-flip,
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-left {
+    left: auto !important;
+    right: calc(100% + 15px) !important;
     transform: translateX(-10px);
 }
 
-.sc-hover-popup.sc-popup-left::after {
-    left: auto;
-    right: -20px;
+.sc-hover-popup.sc-popup-flip::after,
+.sc-hover-popup.sc-popup-left::after,
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-flip::after,
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-left::after {
+    left: auto !important;
+    right: -20px !important;
 }
 
-.sc-hover-popup.sc-popup-left::before {
-    left: auto;
-    right: -8px;
-    border-left: none;
-    border-bottom: none;
-    border-right: 1px solid #e9ecef;
-    border-top: 1px solid #e9ecef;
+.sc-hover-popup.sc-popup-flip::before,
+.sc-hover-popup.sc-popup-left::before,
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-flip::before,
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-left::before {
+    left: auto !important;
+    right: -8px !important;
+    border-left: none !important;
+    border-bottom: none !important;
+    border-right: 1px solid #e9ecef !important;
+    border-top: 1px solid #e9ecef !important;
 }
 
+.sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-flip,
 .sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-left {
     transform: translateX(0);
+}
+
+/* Ensure smartdashboard's static nth-child(3n) rule does not interfere in smartcatalog */
+.local-smartcatalog-container .row > .sc-catalog-col:nth-child(3n) .sc-hover-popup {
+    left: calc(100% + 15px);
+    right: auto;
+    transform: translateX(10px);
+}
+.local-smartcatalog-container .row > .sc-catalog-col:nth-child(3n) .sc-hover-popup::before {
+    left: -8px;
+    right: auto;
+    border-left: 1px solid #e9ecef;
+    border-bottom: 1px solid #e9ecef;
+    border-right: none;
+    border-top: none;
+}
+.local-smartcatalog-container .row > .sc-catalog-col:nth-child(3n) .sc-hover-popup::after {
+    left: -20px;
+    right: auto;
 }
 
 /* Keep card elevated while popup is visible */
@@ -603,108 +632,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     font-size: 0.85rem;
 }
 
-/* ── RTL Support ──────────────────────────────────────────── */
 
-/* In RTL, default popup to the LEFT of the card */
-[dir="rtl"] .sc-hover-popup,
-html[lang="ar"] .sc-hover-popup {
-    left: auto;
-    right: calc(100% + 15px);
-    transform: translateX(-10px);
-}
-
-/* Arrow points right (towards the card) in RTL */
-[dir="rtl"] .sc-hover-popup::before,
-html[lang="ar"] .sc-hover-popup::before {
-    left: auto;
-    right: -8px;
-    border-left: none;
-    border-bottom: none;
-    border-right: 1px solid #e9ecef;
-    border-top: 1px solid #e9ecef;
-}
-
-/* Bridge on the right side in RTL */
-[dir="rtl"] .sc-hover-popup::after,
-html[lang="ar"] .sc-hover-popup::after {
-    left: auto;
-    right: -20px;
-}
-
-[dir="rtl"] .sc-course-card-wrapper:hover .sc-hover-popup,
-html[lang="ar"] .sc-course-card-wrapper:hover .sc-hover-popup {
-    transform: translateX(0);
-}
-
-/* RTL flip class: show popup on the RIGHT when left side overflows in RTL */
-[dir="rtl"] .sc-hover-popup.sc-popup-right,
-html[lang="ar"] .sc-hover-popup.sc-popup-right {
-    right: auto;
-    left: calc(100% + 15px);
-    transform: translateX(10px);
-}
-
-[dir="rtl"] .sc-hover-popup.sc-popup-right::before,
-html[lang="ar"] .sc-hover-popup.sc-popup-right::before {
-    right: auto;
-    left: -8px;
-    border-right: none;
-    border-top: none;
-    border-left: 1px solid #e9ecef;
-    border-bottom: 1px solid #e9ecef;
-}
-
-[dir="rtl"] .sc-hover-popup.sc-popup-right::after,
-html[lang="ar"] .sc-hover-popup.sc-popup-right::after {
-    right: auto;
-    left: -20px;
-}
-
-[dir="rtl"] .sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-right,
-html[lang="ar"] .sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-right {
-    transform: translateX(0);
-}
-
-/* Scrollbar padding: swap sides in RTL */
-[dir="rtl"] .sc-desc-container,
-html[lang="ar"] .sc-desc-container {
-    padding-right: 0;
-    padding-left: 5px;
-}
-
-[dir="rtl"] .sc-teachers-container,
-html[lang="ar"] .sc-teachers-container {
-    padding-right: 0;
-    padding-left: 5px;
-}
-
-/* Subcategory row: left border → right border in RTL */
-[dir="rtl"] .local-smartcatalog-container .sc-subcategory-row,
-html[lang="ar"] .local-smartcatalog-container .sc-subcategory-row {
-    border-left: 1px solid rgba(15, 118, 110, 0.12);
-    border-right: 3px solid #0f766e;
-}
-
-/* Category badge margin: swap in RTL */
-[dir="rtl"] .local-smartcatalog-container .sc-cat-badge,
-html[lang="ar"] .local-smartcatalog-container .sc-cat-badge {
-    margin-left: 0;
-    margin-right: 8px;
-}
-
-/* Floating filter toggle: move to right side in RTL */
-[dir="rtl"] .sc-floating-filter-toggle,
-html[lang="ar"] .sc-floating-filter-toggle {
-    left: auto;
-    right: 30px;
-}
-
-/* Skills list padding in RTL */
-[dir="rtl"] .sc-popup-skills,
-html[lang="ar"] .sc-popup-skills {
-    padding-right: 0;
-    padding-left: 4px;
-}
 
 /* ── Responsive: hide popup on smaller screens, show on tap instead ── */
 @media (max-width: 992px) {
