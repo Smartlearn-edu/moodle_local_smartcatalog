@@ -575,18 +575,31 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                     return;
                 }
                 
-                // Clear any previous left modifier to measure default right placement.
-                popup.removeClass('sc-popup-left');
+                var isRtl = $('html').attr('dir') === 'rtl' ||
+                             $('html').attr('lang') === 'ar' ||
+                             $('body').css('direction') === 'rtl';
+                
+                // Clear any previous modifier classes.
+                popup.removeClass('sc-popup-left sc-popup-right');
                 
                 // Calculate position.
                 var rect = wrapper[0].getBoundingClientRect();
-                var wrapperWidth = wrapper.outerWidth();
-                var popupWidth = popup.outerWidth() || 320; // Fallback to 320px if not fully rendered yet.
+                var popupWidth = popup.outerWidth() || 320;
                 var windowWidth = $(window).width();
                 
-                // If there's not enough space on the right (105% + popup width + 15px padding).
-                if ((rect.left + wrapperWidth + popupWidth + 15) > windowWidth) {
-                    popup.addClass('sc-popup-left');
+                if (isRtl) {
+                    // RTL: popup opens LEFT by default (via CSS).
+                    // If not enough space on the left, flip to the right.
+                    if ((rect.left - popupWidth - 15) < 0) {
+                        popup.addClass('sc-popup-right');
+                    }
+                } else {
+                    // LTR: popup opens RIGHT by default (via CSS).
+                    // If not enough space on the right, flip to the left.
+                    var wrapperWidth = wrapper.outerWidth();
+                    if ((rect.left + wrapperWidth + popupWidth + 15) > windowWidth) {
+                        popup.addClass('sc-popup-left');
+                    }
                 }
             });
 
