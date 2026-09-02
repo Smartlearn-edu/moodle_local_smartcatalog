@@ -222,7 +222,7 @@ class external extends external_api
                 if (!empty($course->category)) {
                     $cat = $DB->get_record('course_categories', ['id' => $course->category], 'name', IGNORE_MISSING);
                     if ($cat) {
-                        $categoryname = format_string($cat->name);
+                        $categoryname = util::format_mlang_string($cat->name, $coursecontext);
                     }
                 }
 
@@ -286,13 +286,13 @@ class external extends external_api
                                 $plainvalue = trim(strip_tags((string)$value));
                                 if (!empty($plainvalue)) {
                                     // Split the value into individual items (by newlines, <br>, or <li>).
-                                    $rawhtml = $value;
+                                    $rawhtml = util::format_mlang_string($value, $coursecontext);
                                     // Extract <li> items if present.
                                     if (preg_match_all('/<li[^>]*>(.*?)<\/li>/si', $rawhtml, $matches)) {
                                         foreach ($matches[1] as $item) {
                                             $clean = trim(strip_tags($item));
                                             if (!empty($clean)) {
-                                                $skillitems[] = ['text' => $clean];
+                                                $skillitems[] = ['text' => util::format_mlang_string($clean, $coursecontext)];
                                             }
                                         }
                                     } else {
@@ -304,7 +304,7 @@ class external extends external_api
                                             $clean = ltrim($clean, '•·\-\*– ');
                                             $clean = trim($clean);
                                             if (!empty($clean)) {
-                                                $skillitems[] = ['text' => $clean];
+                                                $skillitems[] = ['text' => util::format_mlang_string($clean, $coursecontext)];
                                             }
                                         }
                                     }
@@ -322,7 +322,7 @@ class external extends external_api
                 // Popup content: use skills if available, otherwise fallback to summary.
                 $popupcontent = '';
                 if (!$hasskills) {
-                    $popupcontent = \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]);
+                    $popupcontent = util::format_mlang_text($course->summary, $coursecontext, \FORMAT_HTML);
                 }
 
                 // Get teachers for the course (users with teacher or editingteacher role).
@@ -350,8 +350,8 @@ class external extends external_api
 
                 $items[] = [
                     'id' => $course->id,
-                    'name' => \format_string($course->fullname, true, ['context' => $coursecontext]),
-                    'description' => \format_text($course->summary, \FORMAT_HTML, ['context' => $coursecontext]),
+                    'name' => util::format_mlang_string($course->fullname, $coursecontext),
+                    'description' => util::format_mlang_text($course->summary, $coursecontext, \FORMAT_HTML),
                     'imageurl' => $imageurl,
                     'isfallback' => $isfallback,
                     'enrolledcount' => $enrolledcount,
@@ -365,8 +365,14 @@ class external extends external_api
                 ];
             }
 
-            // Post process PHP sorting if 'popular' was selected
-            if ($params['sort'] == 'popular') {
+            // Post process PHP sorting if 'az', 'za', or 'popular' was selected
+            if ($params['sort'] == 'az') {
+                \core_collator::asort_array_of_arrays_by_key($items, 'name');
+                $items = array_values($items);
+            } else if ($params['sort'] == 'za') {
+                \core_collator::asort_array_of_arrays_by_key($items, 'name');
+                $items = array_values(array_reverse($items));
+            } else if ($params['sort'] == 'popular') {
                 usort($items, function($a, $b) {
                     return $b['enrolledcount'] <=> $a['enrolledcount'];
                 });
@@ -421,12 +427,12 @@ class external extends external_api
                     $imageurl = $OUTPUT->image_url('i/course')->out(false);
                 }
 
-                $popupcontent = \format_text($program->description, \FORMAT_HTML, ['context' => $systemcontext]);
+                $popupcontent = util::format_mlang_text($program->description, $systemcontext, \FORMAT_HTML);
 
                 $items[] = [
                     'id' => $program->id,
-                    'name' => \format_string($program->fullname, true, ['context' => $systemcontext]),
-                    'description' => \format_text($program->description, \FORMAT_HTML, ['context' => $systemcontext]),
+                    'name' => util::format_mlang_string($program->fullname, $systemcontext),
+                    'description' => util::format_mlang_text($program->description, $systemcontext, \FORMAT_HTML),
                     'imageurl' => $imageurl,
                     'itemscount' => (int) $program->itemscount,
                     'isallocated' => !empty($program->allocationid),
@@ -462,7 +468,7 @@ class external extends external_api
 
                 $desc = '';
                 if ($user->description) {
-                    $desc = \format_text($user->description, $user->descriptionformat, ['context' => $usercontext]);
+                    $desc = util::format_mlang_text($user->description, $usercontext, $user->descriptionformat);
                 }
 
                 $items[] = [
@@ -566,7 +572,7 @@ class external extends external_api
             }
             $parentinfo = [
                 'id' => (int)$parentcat->id,
-                'name' => format_string($parentcat->name, true, ['context' => $context]),
+                'name' => util::format_mlang_string($parentcat->name, $context),
                 'coursecount' => $parentcount
             ];
         }
@@ -581,7 +587,7 @@ class external extends external_api
                 }
                 $subcategories[] = [
                     'id' => (int)$cat->id,
-                    'name' => format_string($cat->name, true, ['context' => $context]),
+                    'name' => util::format_mlang_string($cat->name, $context),
                     'coursecount' => $count
                 ];
             }

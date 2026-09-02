@@ -15,7 +15,7 @@ if ($hassiteconfig) {
                 foreach ($cat->get_fields() as $field) {
                     $type = $field->get('type');
                     if (in_array($type, ['select', 'checkbox', 'multivalue'])) {
-                        $customfields[$field->get('shortname')] = format_string($field->get('name')) . ' (' . $type . ')';
+                        $customfields[$field->get('shortname')] = \local_smartcatalog\util::format_mlang_string($field->get('name')) . ' (' . $type . ')';
                     }
                 }
             }
@@ -81,7 +81,7 @@ if ($hassiteconfig) {
     $courselist = [];
     $courses = $DB->get_records_select('course', 'id <> :siteid', ['siteid' => SITEID], 'fullname ASC', 'id, fullname, shortname');
     foreach ($courses as $c) {
-        $courselist[$c->id] = format_string($c->fullname) . ' (' . $c->shortname . ')';
+        $courselist[$c->id] = \local_smartcatalog\util::format_mlang_string($c->fullname) . ' (' . $c->shortname . ')';
     }
     if (empty($courselist)) {
         $courselist = ['none' => 'No courses available'];

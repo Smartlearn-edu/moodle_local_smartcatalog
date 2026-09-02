@@ -58,7 +58,7 @@ foreach ($allcats as $cat) {
         }
         $topcategories[] = [
             'id' => (int)$cat->id,
-            'name' => format_string($cat->name),
+            'name' => \local_smartcatalog\util::format_mlang_string($cat->name, $context),
             'coursecount' => $count,
         ];
     }
@@ -149,7 +149,7 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
                             foreach ($opts as $opt) {
                                 $opt = trim($opt);
                                 if ($opt !== '') {
-                                    $options[] = ['value' => htmlspecialchars($opt, ENT_QUOTES), 'label' => $opt];
+                                    $options[] = ['value' => htmlspecialchars($opt, ENT_QUOTES), 'label' => \local_smartcatalog\util::format_mlang_string($opt, $context)];
                                 }
                             }
                         }
@@ -161,7 +161,7 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
                     if (!empty($options)) {
                         $templatecontext['customfield_filters'][] = [
                             'shortname' => $shortname,
-                            'name' => format_string($field->get('name')),
+                            'name' => \local_smartcatalog\util::format_mlang_string($field->get('name'), $context),
                             'options' => $options
                         ];
                     }
