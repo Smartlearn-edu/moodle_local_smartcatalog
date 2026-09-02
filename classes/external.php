@@ -61,14 +61,16 @@ class external extends external_api
             'lang' => $lang
         ]);
 
+        $oldforcelang = null;
         if (!empty($params['lang'])) {
-            force_current_language($params['lang']);
+            $oldforcelang = force_current_language($params['lang']);
         }
 
-        $context = context_system::instance();
-        $PAGE->set_context($context);
+        try {
+            $context = context_system::instance();
+            $PAGE->set_context($context);
 
-        $items = [];
+            $items = [];
 
         if ($params['type'] == 'course') {
             $sql = "SELECT c.*
@@ -487,6 +489,17 @@ class external extends external_api
         }
 
         return ['items' => $items];
+        } finally {
+            if ($oldforcelang !== null) {
+                if (empty($oldforcelang)) {
+                    force_current_language(null);
+                    global $SESSION;
+                    unset($SESSION->forcelang);
+                } else {
+                    force_current_language($oldforcelang);
+                }
+            }
+        }
     }
 
     public static function get_items_returns()
@@ -552,14 +565,16 @@ class external extends external_api
             'lang' => $lang
         ]);
 
+        $oldforcelang = null;
         if (!empty($params['lang'])) {
-            force_current_language($params['lang']);
+            $oldforcelang = force_current_language($params['lang']);
         }
 
-        $context = context_system::instance();
-        $PAGE->set_context($context);
+        try {
+            $context = context_system::instance();
+            $PAGE->set_context($context);
 
-        $subcategories = [];
+            $subcategories = [];
         $parentinfo = null;
 
         $allcats = $DB->get_records('course_categories', ['visible' => 1], 'sortorder ASC', 'id, name, parent, path');
@@ -611,6 +626,17 @@ class external extends external_api
         }
 
         return $result;
+        } finally {
+            if ($oldforcelang !== null) {
+                if (empty($oldforcelang)) {
+                    force_current_language(null);
+                    global $SESSION;
+                    unset($SESSION->forcelang);
+                } else {
+                    force_current_language($oldforcelang);
+                }
+            }
+        }
     }
 
     public static function get_subcategories_returns()
