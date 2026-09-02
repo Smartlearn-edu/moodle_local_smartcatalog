@@ -10,8 +10,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'Smart Catalog';
-$string['smartcatalog:view'] = 'View Smart Catalog';
+$string['pluginname'] = 'Course Catalog';
+$string['smartcatalog:view'] = 'View Course Catalog';
 $string['filter_by'] = 'Filter by';
 $string['search'] = 'Search';
 $string['type_teacher'] = 'Teacher';

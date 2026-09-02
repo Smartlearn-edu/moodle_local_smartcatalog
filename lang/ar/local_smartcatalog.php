@@ -10,8 +10,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'دليل الدورات الذكي';
-$string['smartcatalog:view'] = 'عرض دليل الدورات الذكي';
+$string['pluginname'] = 'دليل الدورات';
+$string['smartcatalog:view'] = 'عرض دليل الدورات';
 $string['filter_by'] = 'تصفية حسب';
 $string['search'] = 'بحث';
 $string['search_placeholder'] = 'ابحث عن دورة...';
