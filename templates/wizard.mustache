@@ -1,7 +1,7 @@
 <div class="local-smartcatalog-wizard-container py-5" id="smartcatalog-wizard">
     
     <div id="sc-wizard-history" class="mb-4 text-left d-none container">
-        <button class="btn btn-light sc-wizard-back text-muted shadow-sm" style="border-radius: 20px; padding: 10px 20px;">
+        <button class="btn sc-wizard-back shadow-sm" style="border-radius: 20px; padding: 10px 20px;">
             <i class="fa fa-arrow-left mr-2"></i> Go Back
         </button>
         <span id="sc-wizard-breadcrumbs" class="ml-3 text-muted font-weight-bold" style="font-size: 1.1rem;"></span>
@@ -9,13 +9,13 @@
 
     <div id="sc-wizard-dynamic-content" class="container text-center">
         <!-- Initial Top Categories -->
-        <h2 class="mb-5 font-weight-bold sc-wizard-title" style="color: var(--primary);">Choose your Stage</h2>
+        <h2 class="mb-5 font-weight-bold sc-wizard-title">Choose your Stage</h2>
         
         <div class="row justify-content-center sc-wizard-grid">
             {{#topcategories}}
             <div class="col-md-3 mb-4">
-                <button class="btn btn-outline-primary btn-lg w-100 sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" style="padding: 2.5rem; border-radius: 1rem; border-width: 2px;">
-                    <i class="fa fa-graduation-cap fa-3x mb-3 d-block text-primary"></i>
+                <button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" style="padding: 2.5rem; border-radius: 1rem; border-width: 2px;">
+                    <i class="fa fa-graduation-cap fa-3x mb-3 d-block"></i>
                     <h5 class="mb-0">{{name}}</h5>
                 </button>
             </div>

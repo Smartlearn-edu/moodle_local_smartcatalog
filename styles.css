@@ -1,3 +1,51 @@
+/* ==========================================================================
+   SmartCatalog Stylesheet
+   Full SmartLearn Theme & Bootstrap 5 Compatibility (Light & Dark Modes)
+   ========================================================================== */
+
+/* ── SmartLearn Design Token & Variable Mappings ── */
+:root {
+    --sc-bg: var(--smartlearn-bg, transparent);
+    --sc-card-bg: var(--smartlearn-card-bg, #ffffff);
+    --sc-card-border: var(--smartlearn-card-border, #e2e8f0);
+    --sc-text: var(--smartlearn-text, #0f172a);
+    --sc-text-muted: var(--smartlearn-text-muted, #64748b);
+    --sc-primary: var(--smartlearn-primary, #10b981);
+    --sc-primary-hover: var(--smartlearn-primary-hover, #059669);
+    --sc-primary-rgb: var(--smartlearn-primary-rgb, 16, 185, 129);
+    --sc-btn-bg: var(--smartlearn-btn-bg, var(--smartlearn-primary, #10b981));
+    --sc-btn-hover-bg: var(--smartlearn-btn-hover-bg, var(--smartlearn-primary-hover, #059669));
+    --sc-btn-text: var(--smartlearn-btn-text, #ffffff);
+    --sc-input-bg: var(--smartlearn-input-bg, var(--smartlearn-card-bg, #ffffff));
+    --sc-input-border: var(--smartlearn-input-border, var(--smartlearn-card-border, #ced4da));
+    --sc-radius: var(--smartlearn-radius, 12px);
+    --sc-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    --sc-shadow-hover: 0 14px 28px rgba(0, 0, 0, 0.1);
+}
+
+/* Explicit Dark Mode Variables for SmartLearn Theme & Bootstrap 5 */
+html[data-smartlearn-mode="dark"],
+html[data-bs-theme="dark"],
+[data-bs-theme="dark"],
+body.smartlearn-dark {
+    --sc-bg: var(--smartlearn-bg, #06140e);
+    --sc-card-bg: var(--smartlearn-card-bg, #0b291d);
+    --sc-card-border: var(--smartlearn-card-border, rgba(255, 255, 255, 0.12));
+    --sc-text: var(--smartlearn-text, #ecfdf5);
+    --sc-text-muted: var(--smartlearn-text-muted, #94a3b8);
+    --sc-primary: var(--smartlearn-primary, #10b981);
+    --sc-primary-hover: var(--smartlearn-primary-hover, #059669);
+    --sc-primary-rgb: var(--smartlearn-primary-rgb, 16, 185, 129);
+    --sc-btn-bg: var(--smartlearn-btn-bg, var(--smartlearn-primary, #10b981));
+    --sc-btn-hover-bg: var(--smartlearn-btn-hover-bg, var(--smartlearn-primary-hover, #059669));
+    --sc-btn-text: var(--smartlearn-btn-text, #ffffff);
+    --sc-input-bg: var(--smartlearn-input-bg, rgba(15, 23, 42, 0.6));
+    --sc-input-border: var(--smartlearn-input-border, rgba(255, 255, 255, 0.2));
+    --sc-radius: var(--smartlearn-radius, 12px);
+    --sc-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    --sc-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
 /* ── Layout Overrides for Full Width (Moodle 5.x) ── */
 body.smartcatalog-fullwidth #page.drawers {
     margin-right: 0 !important;
@@ -33,177 +81,132 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     display: none !important;
 }
 
+/* ── Main Catalog Container ── */
 .local-smartcatalog-container {
-    padding: 30px;
-    background-color: #f8f9fa;
-    border-radius: 12px;
+    padding: 20px 0;
+    background-color: transparent !important;
+    border-radius: var(--sc-radius);
+    color: var(--sc-text);
 }
 
+/* ── Tab Navigation ── */
 .sc-tabs .sc-tab-btn {
     border-radius: 30px;
-    padding: 12px 40px;
-    margin: 0 15px;
+    padding: 12px 38px;
+    margin: 0 10px;
     font-weight: 600;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    background-color: var(--sc-card-bg) !important;
+    color: var(--sc-text) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    box-shadow: var(--sc-shadow);
 }
 
 .sc-tabs .sc-tab-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    border-color: var(--sc-primary) !important;
+    color: var(--sc-primary) !important;
+    box-shadow: var(--sc-shadow-hover);
 }
 
+.sc-tabs .sc-tab-btn.active,
+.sc-tabs .sc-tab-btn.btn-primary {
+    background: var(--sc-btn-bg) !important;
+    border-color: var(--sc-btn-bg) !important;
+    color: var(--sc-btn-text) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+}
+
+.sc-tabs .sc-tab-btn.active:hover,
+.sc-tabs .sc-tab-btn.btn-primary:hover {
+    background: var(--sc-btn-hover-bg) !important;
+    border-color: var(--sc-btn-hover-bg) !important;
+    color: var(--sc-btn-text) !important;
+}
+
+/* ── Top Filters Card ── */
 .sc-filters {
-    background-color: #ffffff;
-    border: 1px solid #e9ecef;
+    background-color: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    border-radius: var(--sc-radius) !important;
+    color: var(--sc-text) !important;
+    box-shadow: var(--sc-shadow) !important;
 }
 
-.sc-course-card, .sc-teacher-card, .sc-program-card {
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    box-shadow: 0 8px 30px 4px rgba(108, 99, 255, 0.5), 0 4px 10px rgba(0, 0, 0, 0.1); /* Very dark purple resting shadow */
-}
-
-.sc-course-card:hover, .sc-teacher-card:hover, .sc-program-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 50px 8px rgba(108, 99, 255, 0.75), 0 10px 20px rgba(0, 0, 0, 0.15) !important; /* Intense glowing hover shadow */
-}
-
-.sc-teacher-avatar {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    margin: 0 auto;
-    display: block;
-    object-fit: cover;
-    border: 4px solid #fff;
-    z-index: 2;
-}
-
-.sc-card-img-container {
-    height: 180px;
-    width: 100%;
-    overflow: hidden;
-    position: relative;
-    background-color: #f4f6f8;
-}
-
-.sc-card-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.4s ease;
-}
-
-.sc-course-card:hover .sc-card-img {
-    transform: scale(1.05);
-}
-
-.sc-title-clamp {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;  
-    overflow: hidden;
-    height: 2.8em; /* Force height so the button strictly stays at same vertical height */
-    line-height: 1.4;
-    font-size: 1.1rem;
-}
-
-.sc-view-btn {
-    transition: all 0.2s ease;
-    border-width: 2px;
+.sc-filters .sc-filter-label {
+    color: var(--sc-text) !important;
     font-weight: 600;
 }
 
-.sc-view-btn:hover {
-    background-color: #6c63ff;
-    border-color: #6c63ff;
-    color: #fff;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(108, 99, 255, 0.2);
+.sc-filters .text-muted,
+.sc-filters .form-check-label {
+    color: var(--sc-text-muted) !important;
 }
 
-.sc-desc-container {
-    height: 80px;
-    overflow-y: auto;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    padding-right: 5px;
+/* ── Search Input & Select Controls ── */
+.local-smartcatalog-container .input-group-text {
+    background-color: var(--sc-input-bg) !important;
+    border-color: var(--sc-input-border) !important;
+    color: var(--sc-text-muted) !important;
 }
 
-.sc-desc-container::-webkit-scrollbar {
-    width: 4px;
-}
-.sc-desc-container::-webkit-scrollbar-track {
-    background: transparent; 
-}
-.sc-desc-container::-webkit-scrollbar-thumb {
-    background: #e0e0e0; 
-    border-radius: 4px;
-}
-.sc-desc-container::-webkit-scrollbar-thumb:hover {
-    background: #c0c0c0; 
-}
-
-.sc-teachers-container {
-    max-height: 110px;
-    overflow-y: auto;
-    padding-right: 5px;
-}
-
-.sc-teachers-container::-webkit-scrollbar {
-    width: 4px;
-}
-.sc-teachers-container::-webkit-scrollbar-track {
-    background: transparent; 
-}
-.sc-teachers-container::-webkit-scrollbar-thumb {
-    background: #e0e0e0; 
-    border-radius: 4px;
-}
-.sc-teachers-container::-webkit-scrollbar-thumb:hover {
-    background: #c0c0c0; 
-}
-
-.custom-select {
+.local-smartcatalog-container .form-control,
+.local-smartcatalog-container .form-select,
+.local-smartcatalog-container #sc-search-input,
+.local-smartcatalog-container #sc-sort-select,
+.local-smartcatalog-container #sc-teacher-select {
+    background-color: var(--sc-input-bg) !important;
+    border: 1px solid var(--sc-input-border) !important;
+    color: var(--sc-text) !important;
     border-radius: 8px;
-    border: 1px solid #ced4da;
-    padding: 10px 15px;
-    height: auto;
-    font-size: 1rem;
-    transition: border-color 0.15s ease-in-out,box-shadow 0.15s ease-in-out;
+    height: 40px;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.custom-select:focus {
-    border-color: #80bdff;
-    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+.local-smartcatalog-container .form-control::placeholder {
+    color: var(--sc-text-muted) !important;
+    opacity: 0.75;
+}
+
+.local-smartcatalog-container .form-control:focus,
+.local-smartcatalog-container .form-select:focus,
+.local-smartcatalog-container #sc-search-input:focus,
+.local-smartcatalog-container #sc-sort-select:focus,
+.local-smartcatalog-container #sc-teacher-select:focus {
+    border-color: var(--sc-primary) !important;
+    box-shadow: 0 0 0 0.2rem rgba(var(--sc-primary-rgb), 0.25) !important;
     outline: 0;
 }
 
-#sc-teacher-select,
-#sc-sort-select {
-    border-radius: 8px;
-    padding: 8px 12px;
-    height: 40px;
-    font-size: 0.95rem;
+.local-smartcatalog-container select option {
+    background-color: var(--sc-card-bg) !important;
+    color: var(--sc-text) !important;
 }
 
-#sc-teacher-select {
+.local-smartcatalog-container #sc-teacher-select {
     text-overflow: ellipsis;
     white-space: nowrap;
     overflow: hidden;
 }
 
-#sc-search-input {
-    height: 40px;
-    font-size: 0.95rem;
+.local-smartcatalog-container .form-check-input {
+    background-color: var(--sc-input-bg);
+    border-color: var(--sc-input-border);
+    cursor: pointer;
 }
 
-/* ── Category Pill Buttons Navigation ──────────────────────── */
+.local-smartcatalog-container .form-check-input:checked {
+    background-color: var(--sc-primary) !important;
+    border-color: var(--sc-primary) !important;
+}
 
+/* ── Category Pill Buttons Navigation ── */
 .local-smartcatalog-container .sc-category-navigation {
     position: relative;
     width: 100%;
+    border-color: var(--sc-card-border) !important;
 }
 
 .local-smartcatalog-container .sc-category-level {
@@ -227,9 +230,9 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     font-weight: 500 !important;
     line-height: 1.4 !important;
     border-radius: 8px !important;
-    border: 1px solid #e2e8f0 !important;
-    background-color: #f8fafc !important;
-    color: #334155 !important;
+    border: 1px solid var(--sc-card-border) !important;
+    background-color: var(--sc-input-bg) !important;
+    color: var(--sc-text) !important;
     cursor: pointer;
     text-decoration: none !important;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -239,9 +242,9 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 }
 
 .local-smartcatalog-container .sc-cat-btn:hover {
-    background-color: #e2e8f0 !important;
-    color: #0f172a !important;
-    border-color: #cbd5e1 !important;
+    background-color: rgba(var(--sc-primary-rgb), 0.12) !important;
+    border-color: var(--sc-primary) !important;
+    color: var(--sc-primary) !important;
     transform: translateY(-1px);
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
 }
@@ -251,19 +254,20 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 }
 
 .local-smartcatalog-container .sc-cat-btn.active {
-    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;
-    border-color: #0f766e !important;
-    color: #ffffff !important;
+    background: var(--sc-btn-bg) !important;
+    border-color: var(--sc-btn-bg) !important;
+    color: var(--sc-btn-text) !important;
     font-weight: 600 !important;
-    box-shadow: 0 3px 10px rgba(15, 118, 110, 0.35);
+    box-shadow: 0 3px 10px rgba(var(--sc-primary-rgb), 0.35) !important;
 }
 
 .local-smartcatalog-container .sc-cat-btn.active:hover {
-    background: linear-gradient(135deg, #115e59 0%, #0f766e 100%) !important;
-    border-color: #115e59 !important;
-    color: #ffffff !important;
+    background: var(--sc-btn-hover-bg) !important;
+    border-color: var(--sc-btn-hover-bg) !important;
+    color: var(--sc-btn-text) !important;
 }
 
+/* Featured Pill Button */
 .local-smartcatalog-container .sc-cat-btn-featured {
     border-color: #fde047 !important;
     background-color: #fefce8 !important;
@@ -285,7 +289,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
     border-color: #d97706 !important;
     color: #ffffff !important;
-    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.35);
+    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.35) !important;
 }
 
 .local-smartcatalog-container .sc-cat-btn-featured.active .fa-star {
@@ -297,6 +301,47 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     border-color: #b45309 !important;
 }
 
+/* Dark Mode Overrides for Category Buttons */
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-cat-btn,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: var(--sc-text) !important;
+}
+
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-cat-btn:hover,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn:hover,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn:hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: var(--sc-primary) !important;
+    color: #ffffff !important;
+}
+
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-cat-btn-featured,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn-featured,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn-featured {
+    background: rgba(245, 158, 11, 0.15) !important;
+    border-color: rgba(245, 158, 11, 0.4) !important;
+    color: #fcd34d !important;
+}
+
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-cat-btn-featured:hover,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn-featured:hover,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn-featured:hover {
+    background: rgba(245, 158, 11, 0.28) !important;
+    border-color: rgba(245, 158, 11, 0.6) !important;
+    color: #fef08a !important;
+}
+
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-cat-btn-featured .sc-cat-badge,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn-featured .sc-cat-badge,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-btn-featured .sc-cat-badge {
+    background-color: rgba(245, 158, 11, 0.3) !important;
+    color: #fef08a !important;
+}
+
+/* Category Badges */
 .local-smartcatalog-container .sc-cat-badge {
     display: inline-flex;
     align-items: center;
@@ -309,14 +354,21 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     font-weight: 700;
     line-height: 1;
     border-radius: 10px;
-    background-color: #e2e8f0;
-    color: #475569;
+    background-color: rgba(0, 0, 0, 0.08);
+    color: var(--sc-text-muted);
     transition: all 0.2s ease;
 }
 
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-cat-badge,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-badge,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-cat-badge {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: var(--sc-text);
+}
+
 .local-smartcatalog-container .sc-cat-btn:hover .sc-cat-badge {
-    background-color: #cbd5e1;
-    color: #1e293b;
+    background-color: rgba(var(--sc-primary-rgb), 0.2);
+    color: var(--sc-primary);
 }
 
 .local-smartcatalog-container .sc-cat-btn.active .sc-cat-badge {
@@ -324,8 +376,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     color: #ffffff !important;
 }
 
-/* ── Cascading Subcategory Rows ────────────────────────────── */
-
+/* ── Cascading Subcategory Rows ── */
 .local-smartcatalog-container .sc-cascading-subcategories {
     display: flex;
     flex-direction: column;
@@ -333,13 +384,21 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 }
 
 .local-smartcatalog-container .sc-subcategory-row {
-    background: rgba(15, 118, 110, 0.04);
-    border: 1px solid rgba(15, 118, 110, 0.12);
-    border-left: 3px solid #0f766e;
+    background: rgba(var(--sc-primary-rgb), 0.04);
+    border: 1px solid var(--sc-card-border);
+    border-left: 3px solid var(--sc-primary);
     border-radius: 10px;
     padding: 10px 14px;
     margin-top: 6px;
     animation: scSubcatSlideDown 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+html[data-smartlearn-mode="dark"] .local-smartcatalog-container .sc-subcategory-row,
+html[data-bs-theme="dark"] .local-smartcatalog-container .sc-subcategory-row,
+[data-bs-theme="dark"] .local-smartcatalog-container .sc-subcategory-row {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--sc-primary);
 }
 
 @keyframes scSubcatSlideDown {
@@ -358,7 +417,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: #0f766e;
+    color: var(--sc-primary) !important;
     display: flex;
     align-items: center;
 }
@@ -367,30 +426,190 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     padding: 6px 13px !important;
     font-size: 0.88rem !important;
     border-radius: 6px !important;
-    background-color: #ffffff !important;
+    background-color: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    color: var(--sc-text) !important;
 }
 
 .local-smartcatalog-container .sc-cat-btn-sub.active {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
-    border-color: #0284c7 !important;
-    color: #ffffff !important;
-    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.35);
+    background: var(--sc-btn-bg) !important;
+    border-color: var(--sc-btn-bg) !important;
+    color: var(--sc-btn-text) !important;
+    box-shadow: 0 3px 10px rgba(var(--sc-primary-rgb), 0.35);
 }
 
 .local-smartcatalog-container .sc-cat-btn-sub.active:hover {
-    background: linear-gradient(135deg, #0369a1 0%, #075985 100%) !important;
-    border-color: #0369a1 !important;
+    background: var(--sc-btn-hover-bg) !important;
+    border-color: var(--sc-btn-hover-bg) !important;
 }
 
-.local-smartcatalog-container .sc-category-level-2 .sc-cat-btn-sub.active {
-    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
-    border-color: #7c3aed !important;
-    color: #ffffff !important;
-    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.35);
+/* ── Course, Program, and Teacher Cards ── */
+.sc-course-card, .sc-teacher-card, .sc-program-card {
+    background-color: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    border-radius: var(--sc-radius) !important;
+    color: var(--sc-text) !important;
+    box-shadow: var(--sc-shadow);
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-/* ── Course card hover popup ───────────────────────────────── */
+.sc-course-card:hover, .sc-teacher-card:hover, .sc-program-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--sc-shadow-hover), 0 0 0 1px var(--sc-primary) !important;
+}
 
+/* Card Text and Links (Dark/Light Mode Theme Adaptations) */
+.local-smartcatalog-container .text-dark,
+.sc-course-card .text-dark,
+.sc-program-card .text-dark,
+.sc-teacher-card .text-dark {
+    color: var(--sc-text) !important;
+}
+
+.local-smartcatalog-container .text-muted,
+.sc-course-card .text-muted,
+.sc-program-card .text-muted,
+.sc-teacher-card .text-muted {
+    color: var(--sc-text-muted) !important;
+}
+
+.sc-course-card .card-title,
+.sc-program-card .card-title,
+.sc-teacher-card .card-title {
+    color: var(--sc-text) !important;
+}
+
+.sc-card-img-container {
+    height: 180px;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    background-color: rgba(0, 0, 0, 0.04);
+}
+
+html[data-smartlearn-mode="dark"] .sc-card-img-container,
+html[data-bs-theme="dark"] .sc-card-img-container,
+[data-bs-theme="dark"] .sc-card-img-container {
+    background-color: rgba(0, 0, 0, 0.25);
+}
+
+.sc-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.sc-course-card:hover .sc-card-img {
+    transform: scale(1.05);
+}
+
+.sc-title-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;  
+    overflow: hidden;
+    height: 2.8em;
+    line-height: 1.4;
+    font-size: 1.1rem;
+}
+
+.sc-view-btn {
+    transition: all 0.2s ease;
+    border: 2px solid var(--sc-primary) !important;
+    color: var(--sc-primary) !important;
+    background: transparent !important;
+    font-weight: 600;
+}
+
+.sc-view-btn:hover {
+    background-color: var(--sc-btn-bg) !important;
+    border-color: var(--sc-btn-bg) !important;
+    color: var(--sc-btn-text) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(var(--sc-primary-rgb), 0.3) !important;
+}
+
+.sc-desc-container {
+    height: 80px;
+    overflow-y: auto;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    padding-right: 5px;
+    color: var(--sc-text-muted);
+}
+
+.sc-desc-container::-webkit-scrollbar,
+.sc-teachers-container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sc-desc-container::-webkit-scrollbar-track,
+.sc-teachers-container::-webkit-scrollbar-track {
+    background: transparent; 
+}
+
+.sc-desc-container::-webkit-scrollbar-thumb,
+.sc-teachers-container::-webkit-scrollbar-thumb {
+    background: var(--sc-card-border); 
+    border-radius: 4px;
+}
+
+.sc-desc-container::-webkit-scrollbar-thumb:hover,
+.sc-teachers-container::-webkit-scrollbar-thumb:hover {
+    background: var(--sc-primary); 
+}
+
+.sc-teachers-container {
+    max-height: 110px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.sc-teacher-link {
+    border-top: 1px solid var(--sc-card-border) !important;
+}
+
+.sc-teacher-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    margin: 0 auto;
+    display: block;
+    object-fit: cover;
+    border: 4px solid var(--sc-card-bg) !important;
+    z-index: 2;
+}
+
+.sc-teacher-card .card-footer {
+    background-color: var(--sc-card-bg) !important;
+    border-top: 1px solid var(--sc-card-border) !important;
+}
+
+/* ── Program Specific Styles ── */
+.sc-program-card {
+    flex-direction: row !important;
+}
+
+.sc-program-img-container {
+    width: 280px; 
+    height: 100%;
+    min-height: 200px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .sc-program-card {
+        flex-direction: column !important;
+    }
+    .sc-program-img-container {
+        width: 100%;
+        height: 180px;
+        min-height: 180px;
+    }
+}
+
+/* ── Course Card Hover Popup ── */
 .sc-course-card-wrapper {
     position: relative;
 }
@@ -400,9 +619,10 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     top: 0;
     left: calc(100% + 15px);
     width: 320px;
-    background: #ffffff;
-    border: 1px solid #e9ecef;
-    border-radius: 12px;
+    background: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    border-radius: var(--sc-radius) !important;
+    color: var(--sc-text) !important;
     padding: 20px;
     z-index: 1000;
     opacity: 0;
@@ -410,7 +630,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     transform: translateX(10px);
     transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
     pointer-events: none;
-    box-shadow: 0 25px 60px 10px rgba(108, 99, 255, 0.8), 0 15px 30px rgba(0, 0, 0, 0.2); /* Massive glowing pop up shadow */
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--sc-card-border) !important;
 }
 
 /* Arrow pointing left towards the card */
@@ -421,9 +641,9 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     left: -8px;
     width: 14px;
     height: 14px;
-    background: #ffffff;
-    border-left: 1px solid #e9ecef;
-    border-bottom: 1px solid #e9ecef;
+    background: var(--sc-card-bg) !important;
+    border-left: 1px solid var(--sc-card-border) !important;
+    border-bottom: 1px solid var(--sc-card-border) !important;
     transform: rotate(45deg);
 }
 
@@ -470,57 +690,32 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     right: -8px !important;
     border-left: none !important;
     border-bottom: none !important;
-    border-right: 1px solid #e9ecef !important;
-    border-top: 1px solid #e9ecef !important;
+    border-right: 1px solid var(--sc-card-border) !important;
+    border-top: 1px solid var(--sc-card-border) !important;
 }
 
-.sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-flip,
-.sc-course-card-wrapper:hover .sc-hover-popup.sc-popup-left {
+.sc-hover-popup.sc-popup-flip:hover,
+.sc-hover-popup.sc-popup-left:hover {
     transform: translateX(0);
-}
-
-/* Ensure smartdashboard's static nth-child(3n) rule does not interfere in smartcatalog */
-.local-smartcatalog-container .row > .sc-catalog-col:nth-child(3n) .sc-hover-popup {
-    left: calc(100% + 15px);
-    right: auto;
-    transform: translateX(10px);
-}
-.local-smartcatalog-container .row > .sc-catalog-col:nth-child(3n) .sc-hover-popup::before {
-    left: -8px;
-    right: auto;
-    border-left: 1px solid #e9ecef;
-    border-bottom: 1px solid #e9ecef;
-    border-right: none;
-    border-top: none;
-}
-.local-smartcatalog-container .row > .sc-catalog-col:nth-child(3n) .sc-hover-popup::after {
-    left: -20px;
-    right: auto;
-}
-
-/* Keep card elevated while popup is visible */
-.sc-course-card-wrapper:hover .sc-course-card, .sc-course-card-wrapper:hover .sc-program-card {
-    transform: translateY(-4px);
-    box-shadow: 0 15px 40px 6px rgba(108, 99, 255, 0.65), 0 8px 20px rgba(0, 0, 0, 0.1) !important;
 }
 
 .sc-popup-header {
     margin-bottom: 12px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--sc-card-border) !important;
 }
 
 .sc-popup-title {
     font-size: 1rem;
-    color: #212529;
+    color: var(--sc-text) !important;
     line-height: 1.4;
     margin-bottom: 6px !important;
 }
 
 .sc-popup-badge {
     display: inline-block;
-    background: linear-gradient(135deg, #6c63ff 0%, #9b59b6 100%);
-    color: #fff;
+    background: var(--sc-primary) !important;
+    color: var(--sc-btn-text) !important;
     font-size: 0.72rem;
     font-weight: 600;
     padding: 3px 10px;
@@ -534,7 +729,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     gap: 8px;
     margin-bottom: 14px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--sc-card-border) !important;
 }
 
 .sc-popup-meta-item {
@@ -542,13 +737,13 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     align-items: center;
     gap: 8px;
     font-size: 0.85rem;
-    color: #555;
+    color: var(--sc-text-muted) !important;
 }
 
 .sc-popup-meta-item .fa {
     width: 16px;
     text-align: center;
-    color: #6c63ff;
+    color: var(--sc-primary) !important;
     font-size: 0.9rem;
 }
 
@@ -561,6 +756,7 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 .sc-popup-desc-text {
     font-size: 0.84rem;
     line-height: 1.55;
+    color: var(--sc-text-muted) !important;
     display: -webkit-box;
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
@@ -571,19 +767,20 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     font-weight: 600;
     padding: 8px 20px;
     font-size: 0.9rem;
-    background: linear-gradient(135deg, #6c63ff 0%, #9b59b6 100%);
+    background: var(--sc-btn-bg) !important;
     border: none;
+    color: var(--sc-btn-text) !important;
     transition: all 0.2s ease;
 }
 
 .sc-popup-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(108, 99, 255, 0.35);
-    background: linear-gradient(135deg, #5a52d5 0%, #8e44ad 100%);
+    box-shadow: 0 4px 12px rgba(var(--sc-primary-rgb), 0.35) !important;
+    background: var(--sc-btn-hover-bg) !important;
+    color: var(--sc-btn-text) !important;
 }
 
-/* ── Skills / What you'll learn ────────────────────────────── */
-
+/* Skills in Hover Popup */
 .sc-popup-skills {
     max-height: 160px;
     overflow-y: auto;
@@ -595,19 +792,19 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 }
 
 .sc-popup-skills::-webkit-scrollbar-thumb {
-    background: #d0d0d0;
+    background: var(--sc-card-border);
     border-radius: 4px;
 }
 
 .sc-popup-skills-title {
     font-size: 0.85rem;
-    color: #333;
+    color: var(--sc-text) !important;
     display: flex;
     align-items: center;
 }
 
 .sc-popup-skills-title .fa {
-    color: #f0ad4e;
+    color: #f59e0b;
     font-size: 1rem;
 }
 
@@ -622,110 +819,68 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     padding: 4px 0;
     font-size: 0.82rem;
     line-height: 1.45;
-    color: #444;
+    color: var(--sc-text) !important;
 }
 
 .sc-popup-skill-item .fa {
-    color: #28a745;
+    color: var(--sc-primary) !important;
     margin-top: 2px;
     flex-shrink: 0;
     font-size: 0.85rem;
 }
 
-
-
-/* ── Responsive: hide popup on smaller screens, show on tap instead ── */
 @media (max-width: 992px) {
     .sc-hover-popup {
         display: none !important;
     }
 }
 
-/* ── Program Specific Styles ── */
-.sc-program-card {
-    flex-direction: row !important;
-}
-
-
-.sc-program-img-container {
-    width: 280px; 
-    height: 100%;
-    min-height: 200px;
-    flex-shrink: 0;
-}
-
-@media (max-width: 768px) {
-    .sc-program-card {
-        flex-direction: column !important;
-    }
-    .sc-program-img-container {
-        width: 100%;
-        height: 180px;
-        min-height: 180px;
-    }
-}
-
 /* ── Custom Filters Sidebar Styling ── */
-
 .sc-custom-filters {
-    background: linear-gradient(145deg, #1e0b2d 0%, #3e1b5f 50%, #6c63ff 100%);
-    border-radius: 16px;
+    background: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    border-radius: var(--sc-radius) !important;
     padding: 20px;
-    color: #fff;
-    box-shadow: 0 10px 30px rgba(108, 99, 255, 0.25);
+    color: var(--sc-text) !important;
+    box-shadow: var(--sc-shadow) !important;
     transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-    animation: scFadeInSlideUp 0.6s ease-out;
     position: relative;
     overflow: hidden;
 }
 
-/* Subtle animated background effect */
-.sc-custom-filters::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 60%);
-    animation: scRotate 20s linear infinite;
-    pointer-events: none;
-    z-index: 0;
-}
-
-@keyframes scRotate {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-@keyframes scFadeInSlideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
 .sc-filter-header {
-    border-color: rgba(255,255,255,0.15) !important;
+    border-color: var(--sc-card-border) !important;
     position: relative;
     z-index: 1;
 }
 
+.sc-filter-header h5 {
+    color: var(--sc-text) !important;
+}
+
 .sc-filter-block-title {
-    background: rgba(0, 0, 0, 0.25) !important;
-    color: #fff !important;
+    background: rgba(0, 0, 0, 0.05) !important;
+    color: var(--sc-text) !important;
     text-align: center;
     font-weight: 700;
     padding: 12px;
     margin-bottom: 12px;
     border-radius: 8px;
-    backdrop-filter: blur(5px);
     transition: background 0.3s ease, transform 0.2s ease;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--sc-card-border) !important;
     position: relative;
     z-index: 1;
 }
 
+html[data-smartlearn-mode="dark"] .sc-filter-block-title,
+html[data-bs-theme="dark"] .sc-filter-block-title,
+[data-bs-theme="dark"] .sc-filter-block-title {
+    background: rgba(0, 0, 0, 0.3) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
 .sc-filter-block-title:hover {
-    background: rgba(0, 0, 0, 0.4) !important;
+    background: rgba(0, 0, 0, 0.1) !important;
     transform: translateY(-1px);
 }
 
@@ -734,20 +889,10 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     z-index: 1;
 }
 
-.sc-custom-filters .custom-control-label {
-    color: #e9ecef !important;
+.sc-custom-filters .form-check-label {
+    color: var(--sc-text) !important;
     transition: color 0.2s;
     font-weight: 500;
-}
-
-.sc-custom-filters .custom-control-label:hover {
-    color: #fff !important;
-}
-
-/* Custom checkbox styling for dark theme */
-.sc-custom-filters .custom-control-input:checked ~ .custom-control-label::before {
-    background-color: #9b59b6;
-    border-color: #9b59b6;
 }
 
 .sc-filter-close-btn {
@@ -759,24 +904,30 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     align-items: center;
     justify-content: center;
     transition: all 0.3s ease;
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: white;
+    background: rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--sc-card-border);
+    color: var(--sc-text);
     cursor: pointer;
 }
 
-.sc-filter-close-btn:hover {
-    background: rgba(255,255,255,0.25);
-    transform: scale(1.05);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+html[data-smartlearn-mode="dark"] .sc-filter-close-btn,
+html[data-bs-theme="dark"] .sc-filter-close-btn,
+[data-bs-theme="dark"] .sc-filter-close-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
 }
 
-/* Hidden sidebar state */
+.sc-filter-close-btn:hover {
+    background: rgba(0, 0, 0, 0.1);
+    transform: scale(1.05);
+}
+
 .sc-filter-sidebar-col.d-none {
     display: none !important;
 }
 
-/* Add a floating toggle button when sidebar is closed */
+/* Floating Filter Toggle */
 .sc-floating-filter-toggle {
     position: fixed;
     bottom: 30px;
@@ -784,12 +935,12 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
     width: 50px;
     height: 50px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #6c63ff 0%, #9b59b6 100%);
-    color: white;
+    background: var(--sc-btn-bg) !important;
+    color: var(--sc-btn-text) !important;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 5px 15px rgba(108, 99, 255, 0.4);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.3);
     cursor: pointer;
     z-index: 1000;
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -799,5 +950,45 @@ body.smartcatalog-fullwidth .drawer-toggler.drawer-right-toggle {
 
 .sc-floating-filter-toggle:hover {
     transform: translateY(-3px) scale(1.05);
-    box-shadow: 0 8px 25px rgba(108, 99, 255, 0.6);
+    background: var(--sc-btn-hover-bg) !important;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Wizard Modal & Elements ── */
+#smartcatalog-wizard .sc-wizard-title {
+    color: var(--sc-primary) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-btn {
+    background-color: var(--sc-card-bg) !important;
+    border: 2px solid var(--sc-card-border) !important;
+    color: var(--sc-text) !important;
+    transition: all 0.25s ease;
+}
+
+#smartcatalog-wizard .sc-wizard-btn:hover {
+    border-color: var(--sc-primary) !important;
+    color: var(--sc-primary) !important;
+    transform: translateY(-3px);
+    box-shadow: var(--sc-shadow-hover);
+}
+
+#smartcatalog-wizard .sc-wizard-btn i {
+    color: var(--sc-primary) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-back {
+    background-color: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    color: var(--sc-text) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-back:hover {
+    border-color: var(--sc-primary) !important;
+    color: var(--sc-primary) !important;
+}
+
+/* ── Loading Spinner ── */
+.sc-loading i {
+    color: var(--sc-primary) !important;
 }

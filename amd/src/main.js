@@ -393,8 +393,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
 
             // Tab switching.
             $('.sc-tab-btn').on('click', function () {
-                $('.sc-tab-btn').removeClass('btn-primary').addClass('btn-outline-primary active text-muted');
-                $(this).removeClass('btn-outline-primary active text-muted').addClass('btn-primary');
+                $('.sc-tab-btn').removeClass('btn-primary active').addClass('btn-outline-primary');
+                $(this).removeClass('btn-outline-primary text-muted').addClass('btn-primary active');
 
                 currentType = $(this).data('type');
 
