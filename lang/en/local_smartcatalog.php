@@ -100,3 +100,8 @@ $string['wizard_choose_stage'] = 'Choose your Stage';
 $string['wizard_choose_next_step'] = 'Choose your next step in {$a}';
 $string['wizard_available_courses'] = 'Available Courses for {$a}';
 $string['wizard_no_courses'] = 'No courses found here.';
+$string['category_structure'] = 'Category Structure';
+$string['explore_category'] = 'Explore Category';
+$string['loading_structure'] = 'Loading structure...';
+$string['no_subcategories_or_courses'] = 'No subcategories or courses found.';
+

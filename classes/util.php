@@ -241,4 +241,105 @@ class util {
 
         return '';
     }
+
+    /**
+     * Retrieves the hierarchical category tree (subcategories, sub-subcategories, and courses)
+     * for a given parent category ID.
+     *
+     * @param int $categoryid The category ID to fetch tree for.
+     * @param context|null $context Context for multilang filtering.
+     * @return array Tree structure with categories, subcategories, courses, and total counts.
+     */
+    public static function get_category_tree(int $categoryid, ?context $context = null): array {
+        global $DB;
+
+        if ($context === null) {
+            $context = context_system::instance();
+        }
+
+        $rootcat = $DB->get_record('course_categories', ['id' => $categoryid, 'visible' => 1], 'id, name, parent, path, sortorder', IGNORE_MISSING);
+        if (!$rootcat) {
+            return [
+                'id' => $categoryid,
+                'name' => '',
+                'totalcourses' => 0,
+                'categoriescount' => 0,
+                'hascontent' => false,
+                'tree' => null
+            ];
+        }
+
+        // Fetch all visible descendant categories under this category.
+        $pathlike = $rootcat->path . '/%';
+        $descendantcats = $DB->get_records_select(
+            'course_categories',
+            'visible = 1 AND path LIKE :pathlike',
+            ['pathlike' => $pathlike],
+            'sortorder ASC',
+            'id, name, parent, path, sortorder'
+        );
+
+        $allcats = [$rootcat->id => $rootcat] + ($descendantcats ?: []);
+        $catids = array_keys($allcats);
+
+        // Fetch all visible courses within these categories.
+        $coursesbycat = [];
+        if (!empty($catids)) {
+            list($insql, $inparams) = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED);
+            $courses = $DB->get_records_select(
+                'course',
+                "category $insql AND visible = 1 AND id <> :siteid",
+                $inparams + ['siteid' => SITEID],
+                'sortorder ASC, fullname ASC',
+                'id, fullname, shortname, category'
+            );
+
+            foreach ($courses as $c) {
+                $coursesbycat[$c->category][] = [
+                    'id' => (int)$c->id,
+                    'fullname' => self::format_mlang_string($c->fullname, $context),
+                    'shortname' => self::format_mlang_string($c->shortname, $context),
+                    'url' => (new \moodle_url('/course/view.php', ['id' => $c->id]))->out(false),
+                ];
+            }
+        }
+
+        // Recursive tree builder closure.
+        $buildnode = function(int $catid) use (&$buildnode, $allcats, $coursesbycat, $context): array {
+            $cat = $allcats[$catid];
+            $directcourses = $coursesbycat[$catid] ?? [];
+            $subcategories = [];
+            $totalcourses = count($directcourses);
+
+            foreach ($allcats as $c) {
+                if ((int)$c->parent === $catid) {
+                    $childnode = $buildnode((int)$c->id);
+                    $subcategories[] = $childnode;
+                    $totalcourses += $childnode['totalcourses'];
+                }
+            }
+
+            return [
+                'id' => (int)$cat->id,
+                'name' => self::format_mlang_string($cat->name, $context),
+                'url' => (new \moodle_url('/course/index.php', ['categoryid' => $cat->id]))->out(false),
+                'totalcourses' => $totalcourses,
+                'directcoursescount' => count($directcourses),
+                'courses' => $directcourses,
+                'subcategories' => $subcategories,
+            ];
+        };
+
+        $tree = $buildnode($categoryid);
+        $hascontent = !empty($tree['courses']) || !empty($tree['subcategories']);
+
+        return [
+            'id' => (int)$rootcat->id,
+            'name' => self::format_mlang_string($rootcat->name, $context),
+            'totalcourses' => (int)$tree['totalcourses'],
+            'categoriescount' => count($descendantcats ?: []),
+            'hascontent' => $hascontent,
+            'tree' => $tree
+        ];
+    }
 }

@@ -660,4 +660,71 @@ class external extends external_api
             ], 'Parent category info', \VALUE_OPTIONAL)
         ]);
     }
+
+    // --- Get full category tree (subcategories and courses) for hover popup ---
+
+    public static function get_category_tree_parameters()
+    {
+        return new external_function_parameters([
+            'categoryid' => new external_value(\PARAM_INT, 'Category ID'),
+            'lang' => new external_value(\PARAM_LANG, 'Language code', \VALUE_DEFAULT, '')
+        ]);
+    }
+
+    public static function get_category_tree($categoryid, $lang = '')
+    {
+        global $PAGE;
+
+        if (!$PAGE->has_set_url()) {
+            $PAGE->set_url(new \moodle_url('/'));
+        }
+
+        $params = self::validate_parameters(self::get_category_tree_parameters(), [
+            'categoryid' => $categoryid,
+            'lang' => $lang
+        ]);
+
+        $oldforcelang = null;
+        if (!empty($params['lang'])) {
+            $oldforcelang = force_current_language($params['lang']);
+        }
+
+        try {
+            $context = context_system::instance();
+            $PAGE->set_context($context);
+
+            $data = util::get_category_tree($params['categoryid'], $context);
+
+            return [
+                'categoryid' => (int)($data['id'] ?? $params['categoryid']),
+                'name' => (string)($data['name'] ?? ''),
+                'totalcourses' => (int)($data['totalcourses'] ?? 0),
+                'categoriescount' => (int)($data['categoriescount'] ?? 0),
+                'hascontent' => !empty($data['hascontent']),
+                'treejson' => json_encode($data['tree'] ?? null),
+            ];
+        } finally {
+            if ($oldforcelang !== null) {
+                if (empty($oldforcelang)) {
+                    force_current_language(null);
+                    global $SESSION;
+                    unset($SESSION->forcelang);
+                } else {
+                    force_current_language($oldforcelang);
+                }
+            }
+        }
+    }
+
+    public static function get_category_tree_returns()
+    {
+        return new external_single_structure([
+            'categoryid' => new external_value(\PARAM_INT, 'Category ID'),
+            'name' => new external_value(\PARAM_RAW, 'Category name'),
+            'totalcourses' => new external_value(\PARAM_INT, 'Total course count across subtree'),
+            'categoriescount' => new external_value(\PARAM_INT, 'Number of subcategories'),
+            'hascontent' => new external_value(\PARAM_BOOL, 'Whether category has subcategories or courses'),
+            'treejson' => new external_value(\PARAM_RAW, 'JSON encoded hierarchical tree of subcategories and courses'),
+        ]);
+    }
 }

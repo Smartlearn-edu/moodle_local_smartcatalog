@@ -637,7 +637,8 @@ html[data-bs-theme="dark"] .sc-card-img-container,
 }
 
 /* ── Course Card Hover Popup ── */
-.sc-course-card-wrapper {
+.sc-course-card-wrapper,
+.sc-cat-card-wrapper {
     position: relative;
 }
 
@@ -660,6 +661,10 @@ html[data-bs-theme="dark"] .sc-card-img-container,
     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--sc-card-border) !important;
 }
 
+.sc-cat-hover-popup {
+    width: 340px !important;
+}
+
 /* Arrow pointing left towards the card */
 .sc-hover-popup::before {
     content: '';
@@ -674,7 +679,8 @@ html[data-bs-theme="dark"] .sc-card-img-container,
     transform: rotate(45deg);
 }
 
-.sc-course-card-wrapper:hover .sc-hover-popup {
+.sc-course-card-wrapper:hover .sc-hover-popup,
+.sc-cat-card-wrapper:hover .sc-cat-hover-popup {
     opacity: 1;
     visibility: visible;
     transform: translateX(0);
@@ -695,7 +701,9 @@ html[data-bs-theme="dark"] .sc-card-img-container,
 .sc-hover-popup.sc-popup-flip,
 .sc-hover-popup.sc-popup-left,
 .sc-course-card-wrapper .sc-hover-popup.sc-popup-flip,
-.sc-course-card-wrapper .sc-hover-popup.sc-popup-left {
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-left,
+.sc-cat-card-wrapper .sc-hover-popup.sc-popup-flip,
+.sc-cat-card-wrapper .sc-hover-popup.sc-popup-left {
     left: auto !important;
     right: calc(100% + 15px) !important;
     transform: translateX(-10px);
@@ -704,7 +712,9 @@ html[data-bs-theme="dark"] .sc-card-img-container,
 .sc-hover-popup.sc-popup-flip::after,
 .sc-hover-popup.sc-popup-left::after,
 .sc-course-card-wrapper .sc-hover-popup.sc-popup-flip::after,
-.sc-course-card-wrapper .sc-hover-popup.sc-popup-left::after {
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-left::after,
+.sc-cat-card-wrapper .sc-hover-popup.sc-popup-flip::after,
+.sc-cat-card-wrapper .sc-hover-popup.sc-popup-left::after {
     left: auto !important;
     right: -20px !important;
 }
@@ -712,7 +722,9 @@ html[data-bs-theme="dark"] .sc-card-img-container,
 .sc-hover-popup.sc-popup-flip::before,
 .sc-hover-popup.sc-popup-left::before,
 .sc-course-card-wrapper .sc-hover-popup.sc-popup-flip::before,
-.sc-course-card-wrapper .sc-hover-popup.sc-popup-left::before {
+.sc-course-card-wrapper .sc-hover-popup.sc-popup-left::before,
+.sc-cat-card-wrapper .sc-hover-popup.sc-popup-flip::before,
+.sc-cat-card-wrapper .sc-hover-popup.sc-popup-left::before {
     left: auto !important;
     right: -8px !important;
     border-left: none !important;
@@ -854,6 +866,213 @@ html[data-bs-theme="dark"] .sc-card-img-container,
     margin-top: 2px;
     flex-shrink: 0;
     font-size: 0.85rem;
+}
+
+/* ── Category Tree in Hover Popup (Wizard Mode) ── */
+.sc-cat-popup-header {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--sc-card-border) !important;
+}
+
+.sc-popup-tree-container {
+    max-height: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 6px;
+    margin-right: -4px;
+}
+
+.sc-popup-tree-container::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sc-popup-tree-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sc-popup-tree-container::-webkit-scrollbar-thumb {
+    background: var(--sc-card-border);
+    border-radius: 4px;
+}
+
+.sc-popup-tree-container::-webkit-scrollbar-thumb:hover {
+    background: var(--sc-primary);
+}
+
+/* Category Tree Hierarchy */
+.sc-category-tree {
+    font-size: 0.86rem;
+}
+
+.sc-tree-list {
+    position: relative;
+}
+
+/* Subtle tree indent guide lines */
+.sc-tree-list.ps-3 {
+    border-left: 1px dashed var(--sc-card-border);
+    margin-left: 7px;
+    padding-left: 12px !important;
+    margin-top: 4px;
+}
+
+.sc-tree-node {
+    position: relative;
+}
+
+.sc-tree-cat-item {
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.03);
+    transition: background 0.2s ease;
+}
+
+.sc-tree-cat-item:hover {
+    background: rgba(var(--sc-primary-rgb), 0.1);
+}
+
+.sc-tree-cat-name {
+    color: var(--sc-text) !important;
+    font-size: 0.85rem;
+}
+
+.sc-tree-badge {
+    background: rgba(var(--sc-primary-rgb), 0.14) !important;
+    color: var(--sc-primary) !important;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.sc-tree-course-link {
+    padding: 3px 6px;
+    border-radius: 6px;
+    color: var(--sc-text-muted) !important;
+    transition: all 0.2s ease;
+    font-size: 0.82rem;
+}
+
+.sc-tree-course-link:hover {
+    color: var(--sc-primary) !important;
+    background: rgba(var(--sc-primary-rgb), 0.08);
+    transform: translateX(2px);
+}
+
+.sc-tree-course-name {
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.sc-tree-icon {
+    font-size: 0.85rem;
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sc-tree-empty {
+    color: var(--sc-text-muted) !important;
+}
+
+.sc-tree-loading {
+    color: var(--sc-text-muted) !important;
+    font-size: 0.85rem;
+}
+
+.sc-tree-loading i {
+    color: var(--sc-primary) !important;
+}
+
+/* RTL Support for Hover Popups */
+[dir="rtl"] .sc-hover-popup,
+body.dir-rtl .sc-hover-popup {
+    left: auto !important;
+    right: calc(100% + 15px) !important;
+    transform: translateX(-10px);
+}
+
+[dir="rtl"] .sc-hover-popup::before,
+body.dir-rtl .sc-hover-popup::before {
+    left: auto !important;
+    right: -8px !important;
+    border-left: none !important;
+    border-bottom: none !important;
+    border-right: 1px solid var(--sc-card-border) !important;
+    border-top: 1px solid var(--sc-card-border) !important;
+}
+
+[dir="rtl"] .sc-hover-popup::after,
+body.dir-rtl .sc-hover-popup::after {
+    left: auto !important;
+    right: -20px !important;
+}
+
+[dir="rtl"] .sc-hover-popup.sc-popup-flip,
+[dir="rtl"] .sc-hover-popup.sc-popup-left,
+body.dir-rtl .sc-hover-popup.sc-popup-flip,
+body.dir-rtl .sc-hover-popup.sc-popup-left {
+    right: auto !important;
+    left: calc(100% + 15px) !important;
+    transform: translateX(10px);
+}
+
+[dir="rtl"] .sc-hover-popup.sc-popup-flip::before,
+[dir="rtl"] .sc-hover-popup.sc-popup-left::before,
+body.dir-rtl .sc-hover-popup.sc-popup-flip::before,
+body.dir-rtl .sc-hover-popup.sc-popup-left::before {
+    right: auto !important;
+    left: -8px !important;
+    border-right: none !important;
+    border-top: none !important;
+    border-left: 1px solid var(--sc-card-border) !important;
+    border-bottom: 1px solid var(--sc-card-border) !important;
+}
+
+[dir="rtl"] .sc-hover-popup.sc-popup-flip::after,
+[dir="rtl"] .sc-hover-popup.sc-popup-left::after,
+body.dir-rtl .sc-hover-popup.sc-popup-flip::after,
+body.dir-rtl .sc-hover-popup.sc-popup-left::after {
+    right: auto !important;
+    left: -20px !important;
+}
+
+[dir="rtl"] .sc-tree-list.ps-3,
+body.dir-rtl .sc-tree-list.ps-3 {
+    border-left: none !important;
+    border-right: 1px dashed var(--sc-card-border) !important;
+    margin-left: 0;
+    margin-right: 7px;
+    padding-left: 0 !important;
+    padding-right: 12px !important;
+}
+
+/* Dark Mode Overrides for Category Tree */
+html[data-smartlearn-mode="dark"] .sc-tree-cat-item,
+html[data-bs-theme="dark"] .sc-tree-cat-item,
+[data-bs-theme="dark"] .sc-tree-cat-item,
+body.smartlearn-dark .sc-tree-cat-item,
+body.dark-mode .sc-tree-cat-item {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-smartlearn-mode="dark"] .sc-tree-cat-item:hover,
+html[data-bs-theme="dark"] .sc-tree-cat-item:hover,
+[data-bs-theme="dark"] .sc-tree-cat-item:hover,
+body.smartlearn-dark .sc-tree-cat-item:hover,
+body.dark-mode .sc-tree-cat-item:hover {
+    background: rgba(var(--sc-primary-rgb), 0.2);
+}
+
+html[data-smartlearn-mode="dark"] .sc-tree-badge,
+html[data-bs-theme="dark"] .sc-tree-badge,
+[data-bs-theme="dark"] .sc-tree-badge,
+body.smartlearn-dark .sc-tree-badge,
+body.dark-mode .sc-tree-badge {
+    background: rgba(var(--sc-primary-rgb), 0.25) !important;
+    color: #6ee7b7 !important;
 }
 
 @media (max-width: 992px) {

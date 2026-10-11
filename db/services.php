@@ -28,5 +28,14 @@ $functions = [
         'type'        => 'read',
         'ajax'        => true,
         'loginrequired' => false,
+    ],
+    'local_smartcatalog_get_category_tree' => [
+        'classname'   => 'local_smartcatalog\external',
+        'methodname'  => 'get_category_tree',
+        'classpath'   => 'local/smartcatalog/classes/external.php',
+        'description' => 'Get full hierarchical category tree with subcategories and courses',
+        'type'        => 'read',
+        'ajax'        => true,
+        'loginrequired' => false,
     ]
 ];

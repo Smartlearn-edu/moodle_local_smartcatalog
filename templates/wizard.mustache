@@ -16,19 +16,40 @@
         <div class="row justify-content-center sc-wizard-grid">
             {{#topcategories}}
             <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
-                <button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" type="button">
-                    {{#imageurl}}
-                    <div class="sc-wizard-img-wrap">
-                        <img src="{{imageurl}}" alt="{{name}}" class="sc-wizard-cat-img">
+                <div class="sc-cat-card-wrapper position-relative h-100" data-id="{{id}}" data-name="{{name}}">
+                    <button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" type="button">
+                        {{#imageurl}}
+                        <div class="sc-wizard-img-wrap">
+                            <img src="{{imageurl}}" alt="{{name}}" class="sc-wizard-cat-img">
+                        </div>
+                        {{/imageurl}}
+                        {{^imageurl}}
+                        <div class="sc-wizard-icon-wrap">
+                            <i class="fa fa-graduation-cap sc-wizard-cat-icon"></i>
+                        </div>
+                        {{/imageurl}}
+                        <h5 class="mb-0 sc-wizard-cat-name">{{name}}</h5>
+                    </button>
+                    <!-- Category Hover Tree Popover -->
+                    <div class="sc-hover-popup sc-cat-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">
+                        <div class="sc-popup-header d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="sc-popup-title fw-bold mb-0 text-start text-truncate pe-2">
+                                <i class="fa fa-sitemap me-2 text-primary"></i>{{name}}
+                            </h6>
+                            <span class="sc-cat-badge-count badge rounded-pill sc-popup-badge"></span>
+                        </div>
+                        <div class="sc-popup-tree-container text-start">
+                            <div class="sc-tree-loading text-center py-4 text-muted">
+                                <i class="fa fa-circle-o-notch fa-spin me-2"></i><span>{{#str}}loading_structure, local_smartcatalog{{/str}}</span>
+                            </div>
+                        </div>
+                        <div class="sc-popup-action text-center mt-3 pt-2 border-top">
+                            <button type="button" class="btn btn-primary w-100 rounded-pill sc-popup-btn sc-explore-cat-btn" data-id="{{id}}" data-name="{{name}}">
+                                {{#str}}explore_category, local_smartcatalog{{/str}} <i class="fa fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
                     </div>
-                    {{/imageurl}}
-                    {{^imageurl}}
-                    <div class="sc-wizard-icon-wrap">
-                        <i class="fa fa-graduation-cap sc-wizard-cat-icon"></i>
-                    </div>
-                    {{/imageurl}}
-                    <h5 class="mb-0 sc-wizard-cat-name">{{name}}</h5>
-                </button>
+                </div>
             </div>
             {{/topcategories}}
         </div>

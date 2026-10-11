@@ -5,6 +5,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         initialHtml: ''
     };
 
+    var categoryTreeCache = {};
+
     function escapeHtml(text) {
         if (!text) return '';
         return String(text)
@@ -95,6 +97,91 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         }
     }
 
+    function renderTreeNode(node, depth) {
+        var html = '<ul class="sc-tree-list list-unstyled ps-' + (depth === 0 ? '0' : '3') + ' mb-0">';
+
+        // 1. Render subcategories
+        if (node.subcategories && node.subcategories.length > 0) {
+            $.each(node.subcategories, function(i, subcat) {
+                html += '<li class="sc-tree-node sc-tree-cat-node mb-2">';
+                html += '<div class="sc-tree-item sc-tree-cat-item d-flex align-items-center justify-content-between">';
+                html += '<div class="d-flex align-items-center text-truncate pe-2">';
+                html += '<i class="fa fa-folder-open text-warning me-2 sc-tree-icon"></i>';
+                html += '<span class="sc-tree-cat-name fw-semibold text-truncate" title="' + escapeHtml(subcat.name) + '">' + escapeHtml(subcat.name) + '</span>';
+                html += '</div>';
+                if (subcat.totalcourses > 0) {
+                    html += '<span class="badge sc-tree-badge">' + subcat.totalcourses + '</span>';
+                }
+                html += '</div>';
+
+                // Recurse into child categories & direct courses of this subcategory
+                html += renderTreeNode(subcat, depth + 1);
+                html += '</li>';
+            });
+        }
+
+        // 2. Render direct courses of this node
+        if (node.courses && node.courses.length > 0) {
+            $.each(node.courses, function(j, course) {
+                html += '<li class="sc-tree-node sc-tree-course-node mb-1">';
+                html += '<a href="' + course.url + '" class="sc-tree-item sc-tree-course-link d-flex align-items-center text-decoration-none">';
+                html += '<i class="fa fa-graduation-cap text-primary me-2 sc-tree-icon"></i>';
+                html += '<span class="sc-tree-course-name text-truncate" title="' + escapeHtml(course.fullname) + '">' + escapeHtml(course.fullname) + '</span>';
+                html += '</a>';
+                html += '</li>';
+            });
+        }
+
+        html += '</ul>';
+        return html;
+    }
+
+    function renderCategoryTreeHtml(treeData) {
+        if (!treeData || !treeData.tree || ((!treeData.tree.subcategories || !treeData.tree.subcategories.length) && (!treeData.tree.courses || !treeData.tree.courses.length))) {
+            return '<div class="text-center py-4 text-muted sc-tree-empty">' +
+                   '<i class="fa fa-folder-open-o fa-2x mb-2 d-block opacity-50"></i>' +
+                   '<small>No subcategories or courses found.</small>' +
+                   '</div>';
+        }
+
+        return '<div class="sc-category-tree">' + renderTreeNode(treeData.tree, 0) + '</div>';
+    }
+
+    function buildCategoryCardHtml(cat) {
+        var mediaHtml = cat.imageurl
+            ? '<div class="sc-wizard-img-wrap"><img src="' + cat.imageurl + '" alt="' + escapeHtml(cat.name) + '" class="sc-wizard-cat-img"></div>'
+            : '<div class="sc-wizard-icon-wrap"><i class="fa fa-folder-open-o sc-wizard-cat-icon"></i></div>';
+
+        var badgeText = (cat.coursecount !== undefined && cat.coursecount > 0) ? cat.coursecount + ' Courses' : '';
+
+        return '<div class="col-xl-3 col-lg-4 col-md-6 mb-4">' +
+            '<div class="sc-cat-card-wrapper position-relative h-100" data-id="' + cat.id + '" data-name="' + escapeHtml(cat.name) + '">' +
+            '<button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="' + cat.id + '" data-name="' + escapeHtml(cat.name) + '" type="button">' +
+            mediaHtml +
+            '<h5 class="mb-0 sc-wizard-cat-name">' + escapeHtml(cat.name) + '</h5>' +
+            '</button>' +
+            '<!-- Category Hover Tree Popover -->' +
+            '<div class="sc-hover-popup sc-cat-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">' +
+            '  <div class="sc-popup-header d-flex align-items-center justify-content-between mb-2">' +
+            '    <h6 class="sc-popup-title fw-bold mb-0 text-start text-truncate pe-2">' +
+            '      <i class="fa fa-sitemap me-2 text-primary"></i>' + escapeHtml(cat.name) +
+            '    </h6>' +
+            '    <span class="sc-cat-badge-count badge rounded-pill sc-popup-badge">' + badgeText + '</span>' +
+            '  </div>' +
+            '  <div class="sc-popup-tree-container text-start">' +
+            '    <div class="sc-tree-loading text-center py-4 text-muted">' +
+            '      <i class="fa fa-circle-o-notch fa-spin me-2"></i><span>Loading structure...</span>' +
+            '    </div>' +
+            '  </div>' +
+            '  <div class="sc-popup-action text-center mt-3 pt-2 border-top">' +
+            '    <button type="button" class="btn btn-primary w-100 rounded-pill sc-popup-btn sc-explore-cat-btn" data-id="' + cat.id + '" data-name="' + escapeHtml(cat.name) + '">' +
+            '      Explore Category <i class="fa fa-arrow-right ms-1"></i>' +
+            '    </button>' +
+            '  </div>' +
+            '</div>' +
+            '</div></div>';
+    }
+
     function loadCategoryContents(categoryId, categoryName) {
         var currentHtml = $('#sc-wizard-dynamic-content').html();
         
@@ -118,15 +205,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                               '<div class="row justify-content-center sc-wizard-grid">';
                 
                 $.each(response.categories, function (i, cat) {
-                    var mediaHtml = cat.imageurl
-                        ? '<div class="sc-wizard-img-wrap"><img src="' + cat.imageurl + '" alt="' + escapeHtml(cat.name) + '" class="sc-wizard-cat-img"></div>'
-                        : '<div class="sc-wizard-icon-wrap"><i class="fa fa-folder-open-o sc-wizard-cat-icon"></i></div>';
-
-                    newHtml += '<div class="col-xl-3 col-lg-4 col-md-6 mb-4">' +
-                        '<button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="' + cat.id + '" data-name="' + escapeHtml(cat.name) + '" type="button">' +
-                        mediaHtml +
-                        '<h5 class="mb-0 sc-wizard-cat-name">' + cat.name + '</h5>' +
-                        '</button></div>';
+                    newHtml += buildCategoryCardHtml(cat);
                 });
                 newHtml += '</div>';
                 $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
@@ -173,11 +252,53 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                         ? '<div class="sc-wizard-img-wrap"><img src="' + course.imageurl + '" alt="' + escapeHtml(course.name) + '" class="sc-wizard-course-img"></div>'
                         : '<div class="sc-wizard-icon-wrap"><i class="fa fa-book sc-wizard-course-icon"></i></div>';
 
+                    // Build skills / popupcontent HTML
+                    var skillsHtml = '';
+                    if (course.hasskills && course.skillitems && course.skillitems.length > 0) {
+                        skillsHtml += '<div class="sc-popup-skills text-start">' +
+                            '<h6 class="sc-popup-skills-title fw-bold mb-2">' +
+                            '<i class="fa fa-lightbulb-o me-1"></i> What you\'ll learn' +
+                            '</h6>' +
+                            '<ul class="sc-popup-skills-list list-unstyled mb-0">';
+                        $.each(course.skillitems, function(k, skill) {
+                            skillsHtml += '<li class="sc-popup-skill-item">' +
+                                '<i class="fa fa-check-circle"></i>' +
+                                '<span>' + escapeHtml(skill.text) + '</span>' +
+                                '</li>';
+                        });
+                        skillsHtml += '</ul></div>';
+                    } else if (course.popupcontent) {
+                        skillsHtml += '<div class="sc-popup-desc text-start">' +
+                            '<p class="text-muted mb-0 sc-popup-desc-text">' + course.popupcontent + '</p>' +
+                            '</div>';
+                    }
+
+                    var popupHtml = '<div class="sc-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">' +
+                        '<div class="sc-popup-header text-start">' +
+                        '<h6 class="sc-popup-title fw-bold mb-1">' + escapeHtml(course.name) + '</h6>' +
+                        (course.categoryname ? '<span class="sc-popup-badge badge">' + escapeHtml(course.categoryname) + '</span>' : '') +
+                        '</div>' +
+                        '<div class="sc-popup-meta text-start">' +
+                        (course.lastupdated ? '<div class="sc-popup-meta-item"><i class="fa fa-calendar-o"></i><span>' + escapeHtml(course.lastupdated) + '</span></div>' : '') +
+                        (course.enrolledcount ? '<div class="sc-popup-meta-item"><i class="fa fa-users"></i><span>' + course.enrolledcount + ' Students</span></div>' : '') +
+                        (course.activitycount ? '<div class="sc-popup-meta-item"><i class="fa fa-puzzle-piece"></i><span>' + course.activitycount + ' Activities</span></div>' : '') +
+                        '</div>' +
+                        skillsHtml +
+                        '<div class="sc-popup-action text-center mt-3">' +
+                        '<a href="' + courseUrl + '" class="btn btn-primary w-100 rounded-pill sc-popup-btn">' +
+                        '<i class="fa fa-eye me-1"></i> View Course' +
+                        '</a>' +
+                        '</div>' +
+                        '</div>';
+
                     newHtml += '<div class="col-xl-4 col-lg-4 col-md-6 mb-4">' +
+                        '<div class="sc-course-card-wrapper position-relative h-100">' +
                         '<a href="' + courseUrl + '" class="sc-wizard-course-card shadow">' +
                         mediaHtml +
-                        '<h5 class="mb-0 text-wrap font-weight-bold sc-wizard-course-name">' + course.name + '</h5>' +
-                        '</a></div>';
+                        '<h5 class="mb-0 text-wrap font-weight-bold sc-wizard-course-name">' + escapeHtml(course.name) + '</h5>' +
+                        '</a>' +
+                        popupHtml +
+                        '</div></div>';
                 });
                 newHtml += '</div>';
             }
@@ -198,6 +319,82 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             var id = parseInt($(this).data('id'), 10);
             var name = $(this).data('name');
             loadCategoryContents(id, name);
+        });
+
+        // "Explore Category" button inside popup
+        $(document).on('click', '.sc-explore-cat-btn', function (e) {
+            e.stopPropagation();
+            var id = parseInt($(this).data('id'), 10);
+            var name = $(this).data('name');
+            loadCategoryContents(id, name);
+        });
+
+        // Category tree hover and data loading
+        $(document).on('mouseenter', '#sc-wizard-dynamic-content .sc-cat-card-wrapper', function () {
+            var wrapper = $(this);
+            var popup = wrapper.find('.sc-cat-hover-popup');
+            if (popup.length === 0) return;
+
+            popup.removeClass('sc-popup-flip sc-popup-left');
+            var rect = popup[0].getBoundingClientRect();
+            var windowWidth = $(window).width();
+            if ((rect.right + 10) > windowWidth || (rect.left - 10) < 0) {
+                popup.addClass('sc-popup-flip sc-popup-left');
+            }
+
+            var catId = parseInt(wrapper.data('id'), 10);
+            if (!catId) return;
+
+            if (categoryTreeCache[catId]) {
+                var cached = categoryTreeCache[catId];
+                wrapper.find('.sc-popup-tree-container').html(renderCategoryTreeHtml(cached));
+                if (cached.totalcourses !== undefined) {
+                    wrapper.find('.sc-cat-badge-count').text(cached.totalcourses + ' Courses');
+                }
+            } else {
+                var req = {
+                    methodname: 'local_smartcatalog_get_category_tree',
+                    args: {
+                        categoryid: catId,
+                        lang: getCurrentLang()
+                    }
+                };
+                Ajax.call([req], true, true)[0].done(function (res) {
+                    var treeData = res;
+                    if (res.treejson) {
+                        try {
+                            treeData.tree = JSON.parse(res.treejson);
+                        } catch (e) {
+                            console.error('Failed to parse treejson', e);
+                        }
+                    }
+                    categoryTreeCache[catId] = treeData;
+                    var currentWrapper = $('.sc-cat-card-wrapper[data-id="' + catId + '"]');
+                    currentWrapper.find('.sc-popup-tree-container').html(renderCategoryTreeHtml(treeData));
+                    if (treeData.totalcourses !== undefined) {
+                        currentWrapper.find('.sc-cat-badge-count').text(treeData.totalcourses + ' Courses');
+                    }
+                }).fail(function (err) {
+                    console.error('Error loading category tree', err);
+                    wrapper.find('.sc-popup-tree-container').html(
+                        '<div class="text-center py-3 text-muted"><small>Failed to load structure</small></div>'
+                    );
+                });
+            }
+        });
+
+        // Course card hover popup viewport boundary check
+        $(document).on('mouseenter', '#sc-wizard-dynamic-content .sc-course-card-wrapper', function () {
+            var wrapper = $(this);
+            var popup = wrapper.find('.sc-hover-popup');
+            if (popup.length === 0) return;
+
+            popup.removeClass('sc-popup-flip sc-popup-left');
+            var rect = popup[0].getBoundingClientRect();
+            var windowWidth = $(window).width();
+            if ((rect.right + 10) > windowWidth || (rect.left - 10) < 0) {
+                popup.addClass('sc-popup-flip sc-popup-left');
+            }
         });
 
         // Go Back button click
