@@ -1437,6 +1437,17 @@ body.moove-dark-mode #smartcatalog-wizard .sc-wizard-back:hover,
     color: var(--sc-primary) !important;
 }
 
+/* Subtitle & Direct Courses in Wizard */
+#smartcatalog-wizard .sc-wizard-subtitle {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--sc-text) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-direct-courses {
+    border-top: 1px dashed var(--sc-card-border) !important;
+}
+
 /* Course Cards in Wizard */
 #smartcatalog-wizard .sc-wizard-course-card {
     background-color: var(--sc-card-bg) !important;

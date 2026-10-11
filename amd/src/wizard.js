@@ -182,6 +182,65 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             '</div></div>';
     }
 
+    function buildCourseCardHtml(course) {
+        var courseUrl = Config.wwwroot + '/enrol/index.php?id=' + course.id;
+        if (course.courseurl) {
+             courseUrl = course.courseurl;
+        }
+
+        var mediaHtml = (course.imageurl && !course.isfallback)
+            ? '<div class="sc-wizard-img-wrap"><img src="' + course.imageurl + '" alt="' + escapeHtml(course.name) + '" class="sc-wizard-course-img"></div>'
+            : '<div class="sc-wizard-icon-wrap"><i class="fa fa-book sc-wizard-course-icon"></i></div>';
+
+        // Build skills / popupcontent HTML
+        var skillsHtml = '';
+        if (course.hasskills && course.skillitems && course.skillitems.length > 0) {
+            skillsHtml += '<div class="sc-popup-skills text-start">' +
+                '<h6 class="sc-popup-skills-title fw-bold mb-2">' +
+                '<i class="fa fa-lightbulb-o me-1"></i> What you\'ll learn' +
+                '</h6>' +
+                '<ul class="sc-popup-skills-list list-unstyled mb-0">';
+            $.each(course.skillitems, function(k, skill) {
+                skillsHtml += '<li class="sc-popup-skill-item">' +
+                    '<i class="fa fa-check-circle"></i>' +
+                    '<span>' + escapeHtml(skill.text) + '</span>' +
+                    '</li>';
+            });
+            skillsHtml += '</ul></div>';
+        } else if (course.popupcontent) {
+            skillsHtml += '<div class="sc-popup-desc text-start">' +
+                '<p class="text-muted mb-0 sc-popup-desc-text">' + course.popupcontent + '</p>' +
+                '</div>';
+        }
+
+        var popupHtml = '<div class="sc-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">' +
+            '<div class="sc-popup-header text-start">' +
+            '<h6 class="sc-popup-title fw-bold mb-1">' + escapeHtml(course.name) + '</h6>' +
+            (course.categoryname ? '<span class="sc-popup-badge badge">' + escapeHtml(course.categoryname) + '</span>' : '') +
+            '</div>' +
+            '<div class="sc-popup-meta text-start">' +
+            (course.lastupdated ? '<div class="sc-popup-meta-item"><i class="fa fa-calendar-o"></i><span>' + escapeHtml(course.lastupdated) + '</span></div>' : '') +
+            (course.enrolledcount ? '<div class="sc-popup-meta-item"><i class="fa fa-users"></i><span>' + course.enrolledcount + ' Students</span></div>' : '') +
+            (course.activitycount ? '<div class="sc-popup-meta-item"><i class="fa fa-puzzle-piece"></i><span>' + course.activitycount + ' Activities</span></div>' : '') +
+            '</div>' +
+            skillsHtml +
+            '<div class="sc-popup-action text-center mt-3">' +
+            '<a href="' + courseUrl + '" class="btn btn-primary w-100 rounded-pill sc-popup-btn">' +
+            '<i class="fa fa-eye me-1"></i> View Course' +
+            '</a>' +
+            '</div>' +
+            '</div>';
+
+        return '<div class="col-xl-4 col-lg-4 col-md-6 mb-4">' +
+            '<div class="sc-course-card-wrapper position-relative h-100">' +
+            '<a href="' + courseUrl + '" class="sc-wizard-course-card shadow">' +
+            mediaHtml +
+            '<h5 class="mb-0 text-wrap font-weight-bold sc-wizard-course-name">' + escapeHtml(course.name) + '</h5>' +
+            '</a>' +
+            popupHtml +
+            '</div></div>';
+    }
+
     function loadCategoryContents(categoryId, categoryName) {
         var currentHtml = $('#sc-wizard-dynamic-content').html();
         
@@ -190,7 +249,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         
         renderLoader();
 
-        var request = {
+        var reqSubcats = {
             methodname: 'local_smartcatalog_get_subcategories',
             args: {
                 categoryid: categoryId,
@@ -198,20 +257,70 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             }
         };
 
-        Ajax.call([request], true, true)[0].done(function (response) {
-            if (response.categories && response.categories.length > 0) {
-                // Render Subcategories recursively
+        var reqDirectCourses = {
+            methodname: 'local_smartcatalog_get_items',
+            args: {
+                type: 'course',
+                categoryid: categoryId,
+                directonly: 1,
+                search: '',
+                teacherid: 0,
+                sort: 'newest',
+                hideenrolled: 0,
+                customfields: '{}',
+                extendedsearch: 0,
+                lang: getCurrentLang()
+            }
+        };
+
+        var requests = Ajax.call([reqSubcats, reqDirectCourses], true, true);
+
+        $.when(requests[0], requests[1]).done(function (subcatRes, coursesRes) {
+            var subcategories = (subcatRes && subcatRes.categories) ? subcatRes.categories : [];
+            var directCourses = (coursesRes && coursesRes.items) ? coursesRes.items : [];
+
+            if (subcategories.length > 0 && directCourses.length > 0) {
+                // Category has BOTH subcategories and direct courses (e.g. web development)!
+                var newHtml = '<h2 class="mb-4 font-weight-bold sc-wizard-title">Choose your next step in ' + escapeHtml(categoryName) + '</h2>' +
+                              '<div class="row justify-content-center sc-wizard-grid mb-4">';
+                $.each(subcategories, function (i, cat) {
+                    newHtml += buildCategoryCardHtml(cat);
+                });
+                newHtml += '</div>';
+
+                newHtml += '<div class="sc-wizard-direct-courses pt-4 mt-3">' +
+                           '<h3 class="mb-4 font-weight-bold sc-wizard-subtitle"><i class="fa fa-graduation-cap me-2 text-primary"></i>Courses in ' + escapeHtml(categoryName) + '</h3>' +
+                           '<div class="row justify-content-center sc-wizard-grid">';
+                $.each(directCourses, function (j, course) {
+                    newHtml += buildCourseCardHtml(course);
+                });
+                newHtml += '</div></div>';
+
+                $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
+            } else if (subcategories.length > 0) {
+                // Only subcategories exist
                 var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">Choose your next step in ' + escapeHtml(categoryName) + '</h2>' +
                               '<div class="row justify-content-center sc-wizard-grid">';
-                
-                $.each(response.categories, function (i, cat) {
+                $.each(subcategories, function (i, cat) {
                     newHtml += buildCategoryCardHtml(cat);
                 });
                 newHtml += '</div>';
                 $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
+            } else if (directCourses.length > 0) {
+                // Leaf Node: Only direct courses exist!
+                var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">Available Courses for ' + escapeHtml(categoryName) + '</h2>' +
+                              '<div class="row justify-content-center sc-wizard-grid">';
+                $.each(directCourses, function (j, course) {
+                    newHtml += buildCourseCardHtml(course);
+                });
+                newHtml += '</div>';
+                $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
             } else {
-                // Leaf Node: No subcategories. Load courses!
-                loadCourses(categoryId, categoryName);
+                // Neither subcategories nor direct courses found
+                var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">' + escapeHtml(categoryName) + '</h2>' +
+                              '<div class="col-12 text-center py-5 sc-wizard-empty text-muted">' +
+                              '<i class="fa fa-frown-o fa-3x mb-3 d-block"></i><h5>No courses found here.</h5></div>';
+                $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
             }
         }).fail(function (ex) {
             console.error(ex);
@@ -225,6 +334,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             args: {
                 type: 'course',
                 categoryid: categoryId,
+                directonly: 1,
                 search: '',
                 teacherid: 0,
                 sort: 'newest',
@@ -243,62 +353,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             } else {
                 newHtml += '<div class="row justify-content-center sc-wizard-grid">';
                 $.each(response.items, function (i, course) {
-                    var courseUrl = Config.wwwroot + '/course/view.php?id=' + course.id;
-                    if (course.courseurl) {
-                         courseUrl = course.courseurl;
-                    }
-                    
-                    var mediaHtml = (course.imageurl && !course.isfallback)
-                        ? '<div class="sc-wizard-img-wrap"><img src="' + course.imageurl + '" alt="' + escapeHtml(course.name) + '" class="sc-wizard-course-img"></div>'
-                        : '<div class="sc-wizard-icon-wrap"><i class="fa fa-book sc-wizard-course-icon"></i></div>';
-
-                    // Build skills / popupcontent HTML
-                    var skillsHtml = '';
-                    if (course.hasskills && course.skillitems && course.skillitems.length > 0) {
-                        skillsHtml += '<div class="sc-popup-skills text-start">' +
-                            '<h6 class="sc-popup-skills-title fw-bold mb-2">' +
-                            '<i class="fa fa-lightbulb-o me-1"></i> What you\'ll learn' +
-                            '</h6>' +
-                            '<ul class="sc-popup-skills-list list-unstyled mb-0">';
-                        $.each(course.skillitems, function(k, skill) {
-                            skillsHtml += '<li class="sc-popup-skill-item">' +
-                                '<i class="fa fa-check-circle"></i>' +
-                                '<span>' + escapeHtml(skill.text) + '</span>' +
-                                '</li>';
-                        });
-                        skillsHtml += '</ul></div>';
-                    } else if (course.popupcontent) {
-                        skillsHtml += '<div class="sc-popup-desc text-start">' +
-                            '<p class="text-muted mb-0 sc-popup-desc-text">' + course.popupcontent + '</p>' +
-                            '</div>';
-                    }
-
-                    var popupHtml = '<div class="sc-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">' +
-                        '<div class="sc-popup-header text-start">' +
-                        '<h6 class="sc-popup-title fw-bold mb-1">' + escapeHtml(course.name) + '</h6>' +
-                        (course.categoryname ? '<span class="sc-popup-badge badge">' + escapeHtml(course.categoryname) + '</span>' : '') +
-                        '</div>' +
-                        '<div class="sc-popup-meta text-start">' +
-                        (course.lastupdated ? '<div class="sc-popup-meta-item"><i class="fa fa-calendar-o"></i><span>' + escapeHtml(course.lastupdated) + '</span></div>' : '') +
-                        (course.enrolledcount ? '<div class="sc-popup-meta-item"><i class="fa fa-users"></i><span>' + course.enrolledcount + ' Students</span></div>' : '') +
-                        (course.activitycount ? '<div class="sc-popup-meta-item"><i class="fa fa-puzzle-piece"></i><span>' + course.activitycount + ' Activities</span></div>' : '') +
-                        '</div>' +
-                        skillsHtml +
-                        '<div class="sc-popup-action text-center mt-3">' +
-                        '<a href="' + courseUrl + '" class="btn btn-primary w-100 rounded-pill sc-popup-btn">' +
-                        '<i class="fa fa-eye me-1"></i> View Course' +
-                        '</a>' +
-                        '</div>' +
-                        '</div>';
-
-                    newHtml += '<div class="col-xl-4 col-lg-4 col-md-6 mb-4">' +
-                        '<div class="sc-course-card-wrapper position-relative h-100">' +
-                        '<a href="' + courseUrl + '" class="sc-wizard-course-card shadow">' +
-                        mediaHtml +
-                        '<h5 class="mb-0 text-wrap font-weight-bold sc-wizard-course-name">' + escapeHtml(course.name) + '</h5>' +
-                        '</a>' +
-                        popupHtml +
-                        '</div></div>';
+                    newHtml += buildCourseCardHtml(course);
                 });
                 newHtml += '</div>';
             }

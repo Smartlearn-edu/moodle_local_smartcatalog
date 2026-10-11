@@ -299,7 +299,7 @@ class util {
                     'id' => (int)$c->id,
                     'fullname' => self::format_mlang_string($c->fullname, $context),
                     'shortname' => self::format_mlang_string($c->shortname, $context),
-                    'url' => (new \moodle_url('/course/view.php', ['id' => $c->id]))->out(false),
+                    'url' => (new \moodle_url('/enrol/index.php', ['id' => $c->id]))->out(false),
                 ];
             }
         }

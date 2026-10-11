@@ -36,11 +36,12 @@ class external extends external_api
             'customfields' => new external_value(\PARAM_RAW, 'JSON encoded custom field filters', \VALUE_DEFAULT, ''),
             'extendedsearch' => new external_value(\PARAM_INT, 'Whether to extend search to description and tags', \VALUE_DEFAULT, 0),
             'featured' => new external_value(\PARAM_INT, 'Whether to filter by featured courses', \VALUE_DEFAULT, 0),
-            'lang' => new external_value(\PARAM_LANG, 'Language code', \VALUE_DEFAULT, '')
+            'lang' => new external_value(\PARAM_LANG, 'Language code', \VALUE_DEFAULT, ''),
+            'directonly' => new external_value(\PARAM_INT, 'Whether to match only direct courses in category', \VALUE_DEFAULT, 0)
         ]);
     }
 
-    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0, $featured = 0, $lang = '')
+    public static function get_items($type, $categoryid, $search = '', $teacherid = 0, $hideenrolled = 0, $sort = 'newest', $customfields = '', $extendedsearch = 0, $featured = 0, $lang = '', $directonly = 0)
     {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
@@ -58,7 +59,8 @@ class external extends external_api
             'customfields' => $customfields,
             'extendedsearch' => $extendedsearch,
             'featured' => $featured,
-            'lang' => $lang
+            'lang' => $lang,
+            'directonly' => $directonly
         ]);
 
         $oldforcelang = null;
@@ -95,22 +97,28 @@ class external extends external_api
             }
 
             if (!empty($params['categoryid'])) {
-                // Get courses within category AND all its descendant subcategories.
-                $parentcat = \core_course_category::get($params['categoryid'], IGNORE_MISSING);
-                if ($parentcat) {
-                    $catids = [$parentcat->id];
-                    
-                    // Use path to reliably get all descendants across all Moodle versions
-                    $childids = $DB->get_fieldset_sql("SELECT id FROM {course_categories} WHERE path LIKE ?", [$parentcat->path . '/%']);
-                    if (!empty($childids)) {
-                        $catids = array_merge($catids, $childids);
-                    }
-                    list($insql, $inparams) = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED, 'cat');
-                    $sql .= " AND c.category $insql";
-                    $sqlparams = array_merge($sqlparams, $inparams);
-                } else {
+                if (!empty($params['directonly'])) {
+                    // Match only courses directly belonging to this category.
                     $sql .= " AND c.category = :categoryid";
                     $sqlparams['categoryid'] = $params['categoryid'];
+                } else {
+                    // Get courses within category AND all its descendant subcategories.
+                    $parentcat = \core_course_category::get($params['categoryid'], IGNORE_MISSING);
+                    if ($parentcat) {
+                        $catids = [$parentcat->id];
+                        
+                        // Use path to reliably get all descendants across all Moodle versions
+                        $childids = $DB->get_fieldset_sql("SELECT id FROM {course_categories} WHERE path LIKE ?", [$parentcat->path . '/%']);
+                        if (!empty($childids)) {
+                            $catids = array_merge($catids, $childids);
+                        }
+                        list($insql, $inparams) = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED, 'cat');
+                        $sql .= " AND c.category $insql";
+                        $sqlparams = array_merge($sqlparams, $inparams);
+                    } else {
+                        $sql .= " AND c.category = :categoryid";
+                        $sqlparams['categoryid'] = $params['categoryid'];
+                    }
                 }
             }
 

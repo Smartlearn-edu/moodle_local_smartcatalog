@@ -104,4 +104,6 @@ $string['category_structure'] = 'Category Structure';
 $string['explore_category'] = 'Explore Category';
 $string['loading_structure'] = 'Loading structure...';
 $string['no_subcategories_or_courses'] = 'No subcategories or courses found.';
+$string['wizard_courses_in'] = 'Courses in {$a}';
+
 
