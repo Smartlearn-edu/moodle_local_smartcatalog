@@ -105,5 +105,8 @@ $string['explore_category'] = 'Explore Category';
 $string['loading_structure'] = 'Loading structure...';
 $string['no_subcategories_or_courses'] = 'No subcategories or courses found.';
 $string['wizard_courses_in'] = 'Courses in {$a}';
+$string['failed_to_load_structure'] = 'Failed to load structure';
+$string['courses_count'] = '{$a} Courses';
+$string['error_loading_data'] = 'Error loading data from server.';
 
 

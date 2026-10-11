@@ -1,4 +1,4 @@
-define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Ajax, Templates, Config) {
+define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], function ($, Ajax, Templates, Config, Str) {
 
     var state = {
         historyPath: [], // array of objects {id, name, html}
@@ -6,6 +6,58 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
     };
 
     var categoryTreeCache = {};
+
+    var strings = {
+        wizard_start: 'All Categories',
+        wizard_choose_stage: 'Choose your Stage',
+        wizard_choose_next_step: 'Choose your next step in {$a}',
+        wizard_courses_in: 'Courses in {$a}',
+        wizard_available_courses: 'Available Courses for {$a}',
+        wizard_no_courses: 'No courses found here.',
+        loading_structure: 'Loading structure...',
+        explore_category: 'Explore Category',
+        no_subcategories_or_courses: 'No subcategories or courses found.',
+        failed_to_load_structure: 'Failed to load structure',
+        what_you_will_learn: 'What you\'ll learn',
+        enrolled_students: 'Students',
+        activities: 'Activities',
+        view_course: 'View Course',
+        courses_count: '{$a} Courses'
+    };
+
+    function loadStrings() {
+        var stringKeys = [
+            'wizard_start',
+            'wizard_choose_stage',
+            'wizard_choose_next_step',
+            'wizard_courses_in',
+            'wizard_available_courses',
+            'wizard_no_courses',
+            'loading_structure',
+            'explore_category',
+            'no_subcategories_or_courses',
+            'failed_to_load_structure',
+            'what_you_will_learn',
+            'enrolled_students',
+            'activities',
+            'view_course',
+            'courses_count'
+        ];
+        var requests = stringKeys.map(function (key) {
+            return {key: key, component: 'local_smartcatalog'};
+        });
+        return Str.get_strings(requests).then(function (results) {
+            stringKeys.forEach(function (key, idx) {
+                strings[key] = results[idx];
+            });
+            return strings;
+        });
+    }
+
+    function formatString(template, param) {
+        if (!template) return '';
+        return template.replace('{$a}', param);
+    }
 
     function escapeHtml(text) {
         if (!text) return '';
@@ -75,7 +127,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             $historyContainer.removeClass('d-none');
 
             var crumbsHtml = '<button type="button" class="btn sc-wizard-crumb-btn sc-wizard-crumb-root" data-action="root">' +
-                             '<i class="fa fa-th-large me-1"></i> All Categories</button>';
+                             '<i class="fa fa-th-large me-1"></i> ' + escapeHtml(strings.wizard_start) + '</button>';
 
             for (var i = 0; i < state.historyPath.length; i++) {
                 var item = state.historyPath[i];
@@ -140,7 +192,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         if (!treeData || !treeData.tree || ((!treeData.tree.subcategories || !treeData.tree.subcategories.length) && (!treeData.tree.courses || !treeData.tree.courses.length))) {
             return '<div class="text-center py-4 text-muted sc-tree-empty">' +
                    '<i class="fa fa-folder-open-o fa-2x mb-2 d-block opacity-50"></i>' +
-                   '<small>No subcategories or courses found.</small>' +
+                   '<small>' + escapeHtml(strings.no_subcategories_or_courses) + '</small>' +
                    '</div>';
         }
 
@@ -152,7 +204,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             ? '<div class="sc-wizard-img-wrap"><img src="' + cat.imageurl + '" alt="' + escapeHtml(cat.name) + '" class="sc-wizard-cat-img"></div>'
             : '<div class="sc-wizard-icon-wrap"><i class="fa fa-folder-open-o sc-wizard-cat-icon"></i></div>';
 
-        var badgeText = (cat.coursecount !== undefined && cat.coursecount > 0) ? cat.coursecount + ' Courses' : '';
+        var badgeText = (cat.coursecount !== undefined && cat.coursecount > 0) ? formatString(strings.courses_count, cat.coursecount) : '';
 
         return '<div class="col-xl-3 col-lg-4 col-md-6 mb-4">' +
             '<div class="sc-cat-card-wrapper position-relative h-100" data-id="' + cat.id + '" data-name="' + escapeHtml(cat.name) + '">' +
@@ -170,12 +222,12 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             '  </div>' +
             '  <div class="sc-popup-tree-container text-start">' +
             '    <div class="sc-tree-loading text-center py-4 text-muted">' +
-            '      <i class="fa fa-circle-o-notch fa-spin me-2"></i><span>Loading structure...</span>' +
+            '      <i class="fa fa-circle-o-notch fa-spin me-2"></i><span>' + escapeHtml(strings.loading_structure) + '</span>' +
             '    </div>' +
             '  </div>' +
             '  <div class="sc-popup-action text-center mt-3 pt-2 border-top">' +
             '    <button type="button" class="btn btn-primary w-100 rounded-pill sc-popup-btn sc-explore-cat-btn" data-id="' + cat.id + '" data-name="' + escapeHtml(cat.name) + '">' +
-            '      Explore Category <i class="fa fa-arrow-right ms-1"></i>' +
+            '      ' + escapeHtml(strings.explore_category) + ' <i class="fa fa-arrow-right ms-1"></i>' +
             '    </button>' +
             '  </div>' +
             '</div>' +
@@ -197,7 +249,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         if (course.hasskills && course.skillitems && course.skillitems.length > 0) {
             skillsHtml += '<div class="sc-popup-skills text-start">' +
                 '<h6 class="sc-popup-skills-title fw-bold mb-2">' +
-                '<i class="fa fa-lightbulb-o me-1"></i> What you\'ll learn' +
+                '<i class="fa fa-lightbulb-o me-1"></i> ' + escapeHtml(strings.what_you_will_learn) +
                 '</h6>' +
                 '<ul class="sc-popup-skills-list list-unstyled mb-0">';
             $.each(course.skillitems, function(k, skill) {
@@ -220,13 +272,13 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
             '</div>' +
             '<div class="sc-popup-meta text-start">' +
             (course.lastupdated ? '<div class="sc-popup-meta-item"><i class="fa fa-calendar-o"></i><span>' + escapeHtml(course.lastupdated) + '</span></div>' : '') +
-            (course.enrolledcount ? '<div class="sc-popup-meta-item"><i class="fa fa-users"></i><span>' + course.enrolledcount + ' Students</span></div>' : '') +
-            (course.activitycount ? '<div class="sc-popup-meta-item"><i class="fa fa-puzzle-piece"></i><span>' + course.activitycount + ' Activities</span></div>' : '') +
+            (course.enrolledcount ? '<div class="sc-popup-meta-item"><i class="fa fa-users"></i><span>' + course.enrolledcount + ' ' + escapeHtml(strings.enrolled_students) + '</span></div>' : '') +
+            (course.activitycount ? '<div class="sc-popup-meta-item"><i class="fa fa-puzzle-piece"></i><span>' + course.activitycount + ' ' + escapeHtml(strings.activities) + '</span></div>' : '') +
             '</div>' +
             skillsHtml +
             '<div class="sc-popup-action text-center mt-3">' +
             '<a href="' + courseUrl + '" class="btn btn-primary w-100 rounded-pill sc-popup-btn">' +
-            '<i class="fa fa-eye me-1"></i> View Course' +
+            '<i class="fa fa-eye me-1"></i> ' + escapeHtml(strings.view_course) +
             '</a>' +
             '</div>' +
             '</div>';
@@ -281,7 +333,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
 
             if (subcategories.length > 0 && directCourses.length > 0) {
                 // Category has BOTH subcategories and direct courses (e.g. web development)!
-                var newHtml = '<h2 class="mb-4 font-weight-bold sc-wizard-title">Choose your next step in ' + escapeHtml(categoryName) + '</h2>' +
+                var newHtml = '<h2 class="mb-4 font-weight-bold sc-wizard-title">' + escapeHtml(formatString(strings.wizard_choose_next_step, categoryName)) + '</h2>' +
                               '<div class="row justify-content-center sc-wizard-grid mb-4">';
                 $.each(subcategories, function (i, cat) {
                     newHtml += buildCategoryCardHtml(cat);
@@ -289,7 +341,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                 newHtml += '</div>';
 
                 newHtml += '<div class="sc-wizard-direct-courses pt-4 mt-3">' +
-                           '<h3 class="mb-4 font-weight-bold sc-wizard-subtitle"><i class="fa fa-graduation-cap me-2 text-primary"></i>Courses in ' + escapeHtml(categoryName) + '</h3>' +
+                           '<h3 class="mb-4 font-weight-bold sc-wizard-subtitle"><i class="fa fa-graduation-cap me-2 text-primary"></i>' + escapeHtml(formatString(strings.wizard_courses_in, categoryName)) + '</h3>' +
                            '<div class="row justify-content-center sc-wizard-grid">';
                 $.each(directCourses, function (j, course) {
                     newHtml += buildCourseCardHtml(course);
@@ -299,7 +351,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                 $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
             } else if (subcategories.length > 0) {
                 // Only subcategories exist
-                var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">Choose your next step in ' + escapeHtml(categoryName) + '</h2>' +
+                var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">' + escapeHtml(formatString(strings.wizard_choose_next_step, categoryName)) + '</h2>' +
                               '<div class="row justify-content-center sc-wizard-grid">';
                 $.each(subcategories, function (i, cat) {
                     newHtml += buildCategoryCardHtml(cat);
@@ -308,7 +360,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                 $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
             } else if (directCourses.length > 0) {
                 // Leaf Node: Only direct courses exist!
-                var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">Available Courses for ' + escapeHtml(categoryName) + '</h2>' +
+                var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">' + escapeHtml(formatString(strings.wizard_available_courses, categoryName)) + '</h2>' +
                               '<div class="row justify-content-center sc-wizard-grid">';
                 $.each(directCourses, function (j, course) {
                     newHtml += buildCourseCardHtml(course);
@@ -319,7 +371,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                 // Neither subcategories nor direct courses found
                 var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">' + escapeHtml(categoryName) + '</h2>' +
                               '<div class="col-12 text-center py-5 sc-wizard-empty text-muted">' +
-                              '<i class="fa fa-frown-o fa-3x mb-3 d-block"></i><h5>No courses found here.</h5></div>';
+                              '<i class="fa fa-frown-o fa-3x mb-3 d-block"></i><h5>' + escapeHtml(strings.wizard_no_courses) + '</h5></div>';
                 $('#sc-wizard-dynamic-content').hide().html(newHtml).fadeIn(250);
             }
         }).fail(function (ex) {
@@ -346,10 +398,10 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
         };
 
         Ajax.call([request], true, true)[0].done(function (response) {
-            var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">Available Courses for ' + escapeHtml(categoryName) + '</h2>';
+            var newHtml = '<h2 class="mb-5 font-weight-bold sc-wizard-title">' + escapeHtml(formatString(strings.wizard_available_courses, categoryName)) + '</h2>';
             
             if (response.items.length === 0) {
-                newHtml += '<div class="col-12 text-center py-5 sc-wizard-empty text-muted"><i class="fa fa-frown-o fa-3x mb-3 d-block"></i><h5>No courses found here.</h5></div>';
+                newHtml += '<div class="col-12 text-center py-5 sc-wizard-empty text-muted"><i class="fa fa-frown-o fa-3x mb-3 d-block"></i><h5>' + escapeHtml(strings.wizard_no_courses) + '</h5></div>';
             } else {
                 newHtml += '<div class="row justify-content-center sc-wizard-grid">';
                 $.each(response.items, function (i, course) {
@@ -366,6 +418,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
     }
 
     var init = function () {
+        loadStrings();
         state.historyPath = [];
         state.initialHtml = $('#sc-wizard-dynamic-content').html();
         
@@ -404,7 +457,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                 var cached = categoryTreeCache[catId];
                 wrapper.find('.sc-popup-tree-container').html(renderCategoryTreeHtml(cached));
                 if (cached.totalcourses !== undefined) {
-                    wrapper.find('.sc-cat-badge-count').text(cached.totalcourses + ' Courses');
+                    wrapper.find('.sc-cat-badge-count').text(formatString(strings.courses_count, cached.totalcourses));
                 }
             } else {
                 var req = {
@@ -427,12 +480,12 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config'], function ($, Aj
                     var currentWrapper = $('.sc-cat-card-wrapper[data-id="' + catId + '"]');
                     currentWrapper.find('.sc-popup-tree-container').html(renderCategoryTreeHtml(treeData));
                     if (treeData.totalcourses !== undefined) {
-                        currentWrapper.find('.sc-cat-badge-count').text(treeData.totalcourses + ' Courses');
+                        currentWrapper.find('.sc-cat-badge-count').text(formatString(strings.courses_count, treeData.totalcourses));
                     }
                 }).fail(function (err) {
                     console.error('Error loading category tree', err);
                     wrapper.find('.sc-popup-tree-container').html(
-                        '<div class="text-center py-3 text-muted"><small>Failed to load structure</small></div>'
+                        '<div class="text-center py-3 text-muted"><small>' + escapeHtml(strings.failed_to_load_structure) + '</small></div>'
                     );
                 });
             }

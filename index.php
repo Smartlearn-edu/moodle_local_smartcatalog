@@ -155,8 +155,8 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
                             }
                         }
                     } else if ($type === 'checkbox') {
-                        $options[] = ['value' => '1', 'label' => 'Yes'];
-                        $options[] = ['value' => '0', 'label' => 'No']; 
+                        $options[] = ['value' => '1', 'label' => get_string('yes')];
+                        $options[] = ['value' => '0', 'label' => get_string('no')]; 
                     }
                     
                     if (!empty($options)) {

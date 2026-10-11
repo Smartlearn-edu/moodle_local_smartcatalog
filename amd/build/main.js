@@ -2,21 +2,45 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
 
     var currentType = 'course';
     var depthLabels = [];
+    var strings = {
+        subcategory: 'Subcategory',
+        subsubcategory: 'Sub-subcategory',
+        category: 'Category',
+        all: 'All',
+        all_in_category: 'All in {$a}',
+        subcategories: 'Subcategories',
+        no_results: 'No results found.',
+        try_adjusting: 'Try adjusting your filters.',
+        error_loading_data: 'Error loading data from server.',
+        filters: 'Filters'
+    };
 
     /**
-     * Load the depth label strings once and cache them.
+     * Load strings once and cache them.
      * @return {Promise}
      */
     function loadStrings() {
-        return Str.get_strings([
-            {key: 'subcategory', component: 'local_smartcatalog'},
-            {key: 'subsubcategory', component: 'local_smartcatalog'},
-            {key: 'all', component: 'local_smartcatalog'},
-            {key: 'all_in_category', component: 'local_smartcatalog'},
-            {key: 'subcategories', component: 'local_smartcatalog'}
-        ]).then(function (strings) {
-            depthLabels = strings;
-            return;
+        var stringKeys = [
+            'subcategory',
+            'subsubcategory',
+            'category',
+            'all',
+            'all_in_category',
+            'subcategories',
+            'no_results',
+            'try_adjusting',
+            'error_loading_data',
+            'filters'
+        ];
+        var requests = stringKeys.map(function (key) {
+            return {key: key, component: 'local_smartcatalog'};
+        });
+        return Str.get_strings(requests).then(function (results) {
+            stringKeys.forEach(function (key, idx) {
+                strings[key] = results[idx];
+            });
+            depthLabels = [strings.subcategory, strings.subsubcategory, strings.all, strings.all_in_category, strings.subcategories];
+            return strings;
         });
     }
 
@@ -27,11 +51,11 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
      */
     function getLabelForDepth(depth) {
         if (depth === 1) {
-            return depthLabels[0] || 'Subcategory';
+            return strings.subcategory;
         } else if (depth >= 2) {
-            return depthLabels[1] || 'Sub-subcategory';
+            return strings.subsubcategory;
         }
-        return 'Category';
+        return strings.category;
     }
 
     /**
@@ -39,7 +63,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
      * @return {string}
      */
     function getAllText() {
-        return depthLabels[2] || 'All';
+        return strings.all;
     }
 
     /**
@@ -48,7 +72,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
      * @return {string}
      */
     function getAllInParentText(parentName) {
-        var str = depthLabels[3] || 'All in {$a}';
+        var str = strings.all_in_category || 'All in {$a}';
         return str.replace('{$a}', parentName);
     }
 
@@ -362,8 +386,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                     '<div class="col-12 text-center py-5">' +
                     '<div class="text-muted">' +
                     '<i class="fa fa-search fa-3x mb-3"></i>' +
-                    '<h5>No results found.</h5>' +
-                    '<p>Try adjusting your filters.</p>' +
+                    '<h5>' + strings.no_results + '</h5>' +
+                    '<p>' + strings.try_adjusting + '</p>' +
                     '</div></div>'
                 );
                 return;
@@ -383,7 +407,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             console.error(ex);
             $('#sc-results-container').html(
                 '<div class="alert alert-danger w-100 text-center">' +
-                '<i class="fa fa-exclamation-triangle"></i> Error loading data from server.</div>'
+                '<i class="fa fa-exclamation-triangle"></i> ' + strings.error_loading_data + '</div>'
             );
         });
     }
@@ -612,7 +636,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
                         var toggleBtn = document.createElement('button');
                         toggleBtn.id = 'sc-floating-filter-toggle';
                         toggleBtn.className = 'sc-floating-filter-toggle';
-                        toggleBtn.title = 'Show Filters';
+                        toggleBtn.title = strings.filters;
                         toggleBtn.innerHTML = '<i class="fa fa-filter"></i>';
                         document.body.appendChild(toggleBtn);
                     }
