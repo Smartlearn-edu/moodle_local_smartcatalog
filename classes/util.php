@@ -116,4 +116,129 @@ class util {
 
         return $result;
     }
+
+    /**
+     * Resolves and returns the image URL for a given course category.
+     * Supports:
+     * 1. Direct admin setting mapping (local_smartcatalog/category_images).
+     * 2. Category description files area ('coursecat', 'description').
+     * 3. Embedded <img> tags inside category description HTML.
+     * 4. Course category custom fields ('core_course_category').
+     *
+     * @param int $categoryid
+     * @return string Valid image URL or empty string if not found.
+     */
+    public static function get_category_image_url(int $categoryid): string {
+        global $DB, $CFG;
+
+        if ($categoryid <= 0) {
+            return '';
+        }
+
+        static $categoryimagemap = null;
+        if ($categoryimagemap === null) {
+            $categoryimagemap = [];
+            $mappingcfg = get_config('local_smartcatalog', 'category_images');
+            if (!empty($mappingcfg)) {
+                $lines = preg_split("/\r\n|\n|\r/", $mappingcfg);
+                foreach ($lines as $line) {
+                    $line = trim($line);
+                    if ($line === '' || strpos($line, '#') === 0) {
+                        continue;
+                    }
+                    if (strpos($line, '=') !== false) {
+                        list($key, $val) = explode('=', $line, 2);
+                        $categoryimagemap[trim($key)] = trim($val);
+                    } else if (strpos($line, '|') !== false) {
+                        list($key, $val) = explode('|', $line, 2);
+                        $categoryimagemap[trim($key)] = trim($val);
+                    }
+                }
+            }
+        }
+
+        // 1. Check direct ID mapping in settings.
+        if (isset($categoryimagemap[(string)$categoryid])) {
+            return $categoryimagemap[(string)$categoryid];
+        }
+
+        // 2. Check standard Moodle course category description files.
+        try {
+            $context = \context_coursecat::instance($categoryid, IGNORE_MISSING);
+            if ($context) {
+                $fs = get_file_storage();
+                $files = $fs->get_area_files($context->id, 'coursecat', 'description', 0, 'itemid, filepath, filename', false);
+                foreach ($files as $file) {
+                    if ($file->is_valid_image()) {
+                        return \moodle_url::make_pluginfile_url(
+                            $file->get_contextid(),
+                            $file->get_component(),
+                            $file->get_filearea(),
+                            null,
+                            $file->get_filepath(),
+                            $file->get_filename()
+                        )->out(false);
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            // Context might not exist or error in files API.
+        }
+
+        // 3. Check embedded <img> tag in category description.
+        $cat = $DB->get_record('course_categories', ['id' => $categoryid], 'id, name, idnumber, description, descriptionformat', IGNORE_MISSING);
+        if ($cat) {
+            // Also check if idnumber or name matches admin setting mapping.
+            if (!empty($cat->idnumber) && isset($categoryimagemap[$cat->idnumber])) {
+                return $categoryimagemap[$cat->idnumber];
+            }
+            if (!empty($cat->name) && isset($categoryimagemap[$cat->name])) {
+                return $categoryimagemap[$cat->name];
+            }
+
+            if (!empty($cat->description) && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $cat->description, $matches)) {
+                $src = trim($matches[1]);
+                if (!empty($src)) {
+                    return $src;
+                }
+            }
+        }
+
+        // 4. Check course category custom fields.
+        if (class_exists('\\core_customfield\\handler')) {
+            try {
+                $handler = \core_customfield\handler::get_handler('core_course_category', 'category');
+                if ($handler) {
+                    $datas = $handler->get_instance_data($categoryid);
+                    foreach ($datas as $data) {
+                        $field = $data->get_field();
+                        $shortname = strtolower($field->get('shortname'));
+                        if (in_array($shortname, ['image', 'categoryimage', 'category_image', 'icon', 'picture', 'photo'])) {
+                            $value = $data->get_value();
+                            if (!empty($value) && is_string($value) && (strpos($value, 'http') === 0 || strpos($value, '/') === 0)) {
+                                return $value;
+                            }
+                            if (method_exists($data, 'get_file')) {
+                                $file = $data->get_file();
+                                if ($file && $file->is_valid_image()) {
+                                    return \moodle_url::make_pluginfile_url(
+                                        $file->get_contextid(),
+                                        $file->get_component(),
+                                        $file->get_filearea(),
+                                        $file->get_itemid(),
+                                        $file->get_filepath(),
+                                        $file->get_filename()
+                                    )->out(false);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (\Exception $e) {
+                // Suppress.
+            }
+        }
+
+        return '';
+    }
 }

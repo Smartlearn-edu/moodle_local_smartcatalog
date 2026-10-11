@@ -60,6 +60,7 @@ foreach ($allcats as $cat) {
             'id' => (int)$cat->id,
             'name' => \local_smartcatalog\util::format_mlang_string($cat->name, $context),
             'coursecount' => $count,
+            'imageurl' => \local_smartcatalog\util::get_category_image_url($cat->id),
         ];
     }
 }

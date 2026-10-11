@@ -600,7 +600,8 @@ class external extends external_api
             $parentinfo = [
                 'id' => (int)$parentcat->id,
                 'name' => util::format_mlang_string($parentcat->name, $context),
-                'coursecount' => $parentcount
+                'coursecount' => $parentcount,
+                'imageurl' => util::get_category_image_url($parentcat->id)
             ];
         }
 
@@ -615,7 +616,8 @@ class external extends external_api
                 $subcategories[] = [
                     'id' => (int)$cat->id,
                     'name' => util::format_mlang_string($cat->name, $context),
-                    'coursecount' => $count
+                    'coursecount' => $count,
+                    'imageurl' => util::get_category_image_url($cat->id)
                 ];
             }
         }
@@ -646,13 +648,15 @@ class external extends external_api
                 new external_single_structure([
                     'id' => new external_value(\PARAM_INT, 'Category ID'),
                     'name' => new external_value(\PARAM_RAW, 'Category name'),
-                    'coursecount' => new external_value(\PARAM_INT, 'Course count', \VALUE_OPTIONAL)
+                    'coursecount' => new external_value(\PARAM_INT, 'Course count', \VALUE_OPTIONAL),
+                    'imageurl' => new external_value(\PARAM_RAW, 'Category image URL', \VALUE_OPTIONAL)
                 ])
             ),
             'parent' => new external_single_structure([
                 'id' => new external_value(\PARAM_INT, 'Parent category ID'),
                 'name' => new external_value(\PARAM_RAW, 'Parent category name'),
-                'coursecount' => new external_value(\PARAM_INT, 'Course count', \VALUE_OPTIONAL)
+                'coursecount' => new external_value(\PARAM_INT, 'Course count', \VALUE_OPTIONAL),
+                'imageurl' => new external_value(\PARAM_RAW, 'Parent category image URL', \VALUE_OPTIONAL)
             ], 'Parent category info', \VALUE_OPTIONAL)
         ]);
     }

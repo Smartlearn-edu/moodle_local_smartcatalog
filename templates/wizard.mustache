@@ -1,22 +1,33 @@
 <div class="local-smartcatalog-wizard-container py-5" id="smartcatalog-wizard">
     
     <div id="sc-wizard-history" class="mb-4 text-left d-none container">
-        <button class="btn sc-wizard-back shadow-sm" style="border-radius: 20px; padding: 10px 20px;">
-            <i class="fa fa-arrow-left mr-2"></i> Go Back
-        </button>
-        <span id="sc-wizard-breadcrumbs" class="ml-3 text-muted font-weight-bold" style="font-size: 1.1rem;"></span>
+        <div class="sc-wizard-topbar d-flex align-items-center flex-wrap gap-3">
+            <button class="btn sc-wizard-back shadow-sm" type="button" aria-label="{{#str}}wizard_goback, local_smartcatalog{{/str}}">
+                <i class="fa fa-arrow-left me-2"></i> <span>{{#str}}wizard_goback, local_smartcatalog{{/str}}</span>
+            </button>
+            <nav id="sc-wizard-breadcrumbs" class="sc-wizard-breadcrumb-nav d-inline-flex align-items-center flex-wrap gap-2" aria-label="breadcrumb"></nav>
+        </div>
     </div>
 
     <div id="sc-wizard-dynamic-content" class="container text-center">
         <!-- Initial Top Categories -->
-        <h2 class="mb-5 font-weight-bold sc-wizard-title">Choose your Stage</h2>
+        <h2 class="mb-5 font-weight-bold sc-wizard-title">{{#str}}wizard_choose_stage, local_smartcatalog{{/str}}</h2>
         
         <div class="row justify-content-center sc-wizard-grid">
             {{#topcategories}}
-            <div class="col-md-3 mb-4">
-                <button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" style="padding: 2.5rem; border-radius: 1rem; border-width: 2px;">
-                    <i class="fa fa-graduation-cap fa-3x mb-3 d-block"></i>
-                    <h5 class="mb-0">{{name}}</h5>
+            <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+                <button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" type="button">
+                    {{#imageurl}}
+                    <div class="sc-wizard-img-wrap">
+                        <img src="{{imageurl}}" alt="{{name}}" class="sc-wizard-cat-img">
+                    </div>
+                    {{/imageurl}}
+                    {{^imageurl}}
+                    <div class="sc-wizard-icon-wrap">
+                        <i class="fa fa-graduation-cap sc-wizard-cat-icon"></i>
+                    </div>
+                    {{/imageurl}}
+                    <h5 class="mb-0 sc-wizard-cat-name">{{name}}</h5>
                 </button>
             </div>
             {{/topcategories}}

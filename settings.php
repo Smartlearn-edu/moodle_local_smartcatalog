@@ -119,6 +119,23 @@ if ($hassiteconfig) {
         get_string('show_button_all_desc', 'local_smartcatalog'),
         1
     ));
+
+    // Category Images Section
+    $settings->add(new admin_setting_heading(
+        'local_smartcatalog/category_images_heading',
+        get_string('category_images_heading', 'local_smartcatalog'),
+        ''
+    ));
+
+    $settings->add(new admin_setting_configtextarea(
+        'local_smartcatalog/category_images',
+        get_string('category_images', 'local_smartcatalog'),
+        get_string('category_images_desc', 'local_smartcatalog'),
+        '',
+        PARAM_RAW,
+        60,
+        5
+    ));
     
     $ADMIN->add('localplugins', $settings);
 }

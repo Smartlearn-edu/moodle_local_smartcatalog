@@ -23,11 +23,17 @@
     --sc-shadow-hover: 0 14px 28px rgba(0, 0, 0, 0.1);
 }
 
-/* Explicit Dark Mode Variables for SmartLearn Theme & Bootstrap 5 */
+/* Explicit Dark Mode Variables for SmartLearn Theme, Bootstrap 5 & other Moodle themes */
 html[data-smartlearn-mode="dark"],
 html[data-bs-theme="dark"],
 [data-bs-theme="dark"],
-body.smartlearn-dark {
+body.smartlearn-dark,
+body.dark-mode,
+body.dark,
+body.theme-boost-union-dark-mode,
+body.moove-dark-mode,
+[data-theme="dark"],
+html[data-color-scheme="dark"] {
     --sc-bg: var(--smartlearn-bg, #06140e);
     --sc-card-bg: var(--smartlearn-card-bg, #0b291d);
     --sc-card-border: var(--smartlearn-card-border, rgba(255, 255, 255, 0.12));
@@ -44,6 +50,27 @@ body.smartlearn-dark {
     --sc-radius: var(--smartlearn-radius, 12px);
     --sc-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
     --sc-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-bs-theme="light"]):not([data-smartlearn-mode="light"]) {
+        --sc-bg: var(--smartlearn-bg, #06140e);
+        --sc-card-bg: var(--smartlearn-card-bg, #0b291d);
+        --sc-card-border: var(--smartlearn-card-border, rgba(255, 255, 255, 0.12));
+        --sc-text: var(--smartlearn-text, #ecfdf5);
+        --sc-text-muted: var(--smartlearn-text-muted, #94a3b8);
+        --sc-primary: var(--smartlearn-primary, #10b981);
+        --sc-primary-hover: var(--smartlearn-primary-hover, #059669);
+        --sc-primary-rgb: var(--smartlearn-primary-rgb, 16, 185, 129);
+        --sc-btn-bg: var(--smartlearn-btn-bg, var(--smartlearn-primary, #10b981));
+        --sc-btn-hover-bg: var(--smartlearn-btn-hover-bg, var(--smartlearn-primary-hover, #059669));
+        --sc-btn-text: var(--smartlearn-btn-text, #ffffff);
+        --sc-input-bg: var(--smartlearn-input-bg, rgba(15, 23, 42, 0.6));
+        --sc-input-border: var(--smartlearn-input-border, rgba(255, 255, 255, 0.2));
+        --sc-radius: var(--smartlearn-radius, 12px);
+        --sc-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+        --sc-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.55);
+    }
 }
 
 /* ── Layout Overrides for Full Width (Moodle 5.x) ── */
@@ -954,41 +981,337 @@ html[data-bs-theme="dark"] .sc-filter-close-btn,
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
 }
 
-/* ── Wizard Modal & Elements ── */
-#smartcatalog-wizard .sc-wizard-title {
-    color: var(--sc-primary) !important;
+/* ── Wizard Layout & Elements ── */
+#smartcatalog-wizard {
+    color: var(--sc-text);
 }
 
+#smartcatalog-wizard .sc-wizard-topbar {
+    margin-bottom: 2rem;
+}
+
+/* Prominent, High-Contrast "Go Back" Button */
+#smartcatalog-wizard .sc-wizard-back {
+    background-color: #0f172a !important; /* Strong dark slate background */
+    color: #ffffff !important;           /* Crisp light font color */
+    border: 1px solid #1e293b !important;
+    border-radius: 30px !important;
+    padding: 10px 24px !important;
+    font-weight: 700 !important;
+    font-size: 0.95rem !important;
+    letter-spacing: 0.3px;
+    display: inline-flex !important;
+    align-items: center !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28) !important;
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+    cursor: pointer;
+    text-decoration: none !important;
+}
+
+#smartcatalog-wizard .sc-wizard-back i {
+    color: #ffffff !important;
+    transition: transform 0.2s ease;
+}
+
+#smartcatalog-wizard .sc-wizard-back:hover {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.4) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-back:hover i {
+    transform: translateX(-3px);
+}
+
+[dir="rtl"] #smartcatalog-wizard .sc-wizard-back:hover i {
+    transform: translateX(3px);
+}
+
+/* Dark Mode prominent styling for "Go Back" */
+html[data-smartlearn-mode="dark"] #smartcatalog-wizard .sc-wizard-back,
+html[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-back,
+[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-back,
+body.smartlearn-dark #smartcatalog-wizard .sc-wizard-back,
+body.dark-mode #smartcatalog-wizard .sc-wizard-back,
+body.dark #smartcatalog-wizard .sc-wizard-back,
+body.theme-boost-union-dark-mode #smartcatalog-wizard .sc-wizard-back,
+body.moove-dark-mode #smartcatalog-wizard .sc-wizard-back,
+[data-theme="dark"] #smartcatalog-wizard .sc-wizard-back {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-smartlearn-mode="dark"] #smartcatalog-wizard .sc-wizard-back:hover,
+html[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-back:hover,
+[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-back:hover,
+body.smartlearn-dark #smartcatalog-wizard .sc-wizard-back:hover,
+body.dark-mode #smartcatalog-wizard .sc-wizard-back:hover,
+body.dark #smartcatalog-wizard .sc-wizard-back:hover,
+body.theme-boost-union-dark-mode #smartcatalog-wizard .sc-wizard-back:hover,
+body.moove-dark-mode #smartcatalog-wizard .sc-wizard-back:hover,
+[data-theme="dark"] #smartcatalog-wizard .sc-wizard-back:hover {
+    background-color: #334155 !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Breadcrumb Navigation Buttons */
+#smartcatalog-wizard .sc-wizard-breadcrumb-nav {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+#smartcatalog-wizard .sc-wizard-crumb-btn {
+    background-color: var(--sc-card-bg) !important;
+    border: 1px solid var(--sc-card-border) !important;
+    color: var(--sc-text) !important;
+    border-radius: 24px !important;
+    padding: 8px 18px !important;
+    font-weight: 600 !important;
+    font-size: 0.92rem !important;
+    box-shadow: var(--sc-shadow);
+    transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none !important;
+}
+
+#smartcatalog-wizard .sc-wizard-crumb-btn:hover {
+    border-color: var(--sc-primary) !important;
+    color: var(--sc-primary) !important;
+    transform: translateY(-2px);
+    box-shadow: var(--sc-shadow-hover);
+}
+
+#smartcatalog-wizard .sc-wizard-crumb-btn.active {
+    background-color: var(--sc-primary) !important;
+    border-color: var(--sc-primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-crumb-btn.active:hover {
+    background-color: var(--sc-primary-hover) !important;
+    border-color: var(--sc-primary-hover) !important;
+    color: #ffffff !important;
+}
+
+#smartcatalog-wizard .sc-wizard-crumb-sep {
+    color: var(--sc-text-muted) !important;
+    font-size: 0.8rem;
+    opacity: 0.65;
+    margin: 0 2px;
+}
+
+[dir="rtl"] #smartcatalog-wizard .sc-wizard-crumb-sep {
+    transform: rotate(180deg);
+}
+
+/* Wizard Headings & Titles */
+#smartcatalog-wizard .sc-wizard-title {
+    color: var(--sc-text) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.5px;
+}
+
+/* Category & Subcategory Cards */
 #smartcatalog-wizard .sc-wizard-btn {
     background-color: var(--sc-card-bg) !important;
     border: 2px solid var(--sc-card-border) !important;
     color: var(--sc-text) !important;
-    transition: all 0.25s ease;
+    border-radius: 1.25rem !important;
+    padding: 1.25rem !important;
+    width: 100% !important;
+    max-width: 340px;
+    margin: 0 auto;
+    min-height: 230px;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    box-shadow: var(--sc-shadow) !important;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+    cursor: pointer;
+    text-decoration: none !important;
+    overflow: hidden;
 }
 
 #smartcatalog-wizard .sc-wizard-btn:hover {
     border-color: var(--sc-primary) !important;
     color: var(--sc-primary) !important;
-    transform: translateY(-3px);
-    box-shadow: var(--sc-shadow-hover);
+    transform: translateY(-4px);
+    box-shadow: var(--sc-shadow-hover) !important;
 }
 
-#smartcatalog-wizard .sc-wizard-btn i {
+/* Image & Icon Wrappers to eliminate blank space */
+#smartcatalog-wizard .sc-wizard-img-wrap {
+    width: 100%;
+    height: 145px;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    background: rgba(0, 0, 0, 0.04);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+#smartcatalog-wizard .sc-wizard-icon-wrap {
+    width: 100%;
+    height: 145px;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    background: rgba(var(--sc-primary-rgb), 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+#smartcatalog-wizard .sc-wizard-btn:hover .sc-wizard-icon-wrap,
+#smartcatalog-wizard .sc-wizard-course-card:hover .sc-wizard-icon-wrap {
+    background: rgba(var(--sc-primary-rgb), 0.16);
+}
+
+#smartcatalog-wizard .sc-wizard-cat-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 12px;
+    transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+#smartcatalog-wizard .sc-wizard-btn:hover .sc-wizard-cat-img {
+    transform: scale(1.06);
+}
+
+#smartcatalog-wizard .sc-wizard-cat-icon {
+    font-size: 3.5rem;
+    color: var(--sc-primary) !important;
+    transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+#smartcatalog-wizard .sc-wizard-btn:hover .sc-wizard-cat-icon {
+    transform: scale(1.12);
+}
+
+#smartcatalog-wizard .sc-wizard-cat-name {
+    color: var(--sc-text) !important;
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-align: center;
+    margin-top: auto;
+    margin-bottom: 0.25rem !important;
+    transition: color 0.25s ease;
+}
+
+#smartcatalog-wizard .sc-wizard-btn:hover .sc-wizard-cat-name {
     color: var(--sc-primary) !important;
 }
 
-#smartcatalog-wizard .sc-wizard-back {
+/* Course Cards in Wizard */
+#smartcatalog-wizard .sc-wizard-course-card {
     background-color: var(--sc-card-bg) !important;
-    border: 1px solid var(--sc-card-border) !important;
+    border: 2px solid var(--sc-card-border) !important;
     color: var(--sc-text) !important;
+    border-radius: 1.25rem !important;
+    padding: 1.25rem !important;
+    width: 100% !important;
+    max-width: 340px;
+    margin: 0 auto;
+    min-height: 230px;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    box-shadow: var(--sc-shadow) !important;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    overflow: hidden;
 }
 
-#smartcatalog-wizard .sc-wizard-back:hover {
+#smartcatalog-wizard .sc-wizard-course-card:hover {
     border-color: var(--sc-primary) !important;
     color: var(--sc-primary) !important;
+    transform: translateY(-4px);
+    box-shadow: var(--sc-shadow-hover) !important;
 }
 
-/* ── Loading Spinner ── */
+#smartcatalog-wizard .sc-wizard-course-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 12px;
+    transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+#smartcatalog-wizard .sc-wizard-course-card:hover .sc-wizard-course-img {
+    transform: scale(1.06);
+}
+
+#smartcatalog-wizard .sc-wizard-course-icon {
+    font-size: 3.5rem;
+    color: var(--sc-primary) !important;
+    transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+#smartcatalog-wizard .sc-wizard-course-card:hover .sc-wizard-course-icon {
+    transform: scale(1.12);
+}
+
+#smartcatalog-wizard .sc-wizard-course-name {
+    color: var(--sc-text) !important;
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-align: center;
+    margin-top: auto;
+    margin-bottom: 0.25rem !important;
+    transition: color 0.25s ease;
+}
+
+#smartcatalog-wizard .sc-wizard-course-card:hover .sc-wizard-course-name {
+    color: var(--sc-primary) !important;
+}
+
+/* Empty State & Loader */
+#smartcatalog-wizard .sc-wizard-empty {
+    color: var(--sc-text-muted) !important;
+}
+
+#smartcatalog-wizard .sc-wizard-empty i {
+    color: var(--sc-text-muted) !important;
+    opacity: 0.7;
+}
+
+#smartcatalog-wizard .sc-wizard-loader i,
 .sc-loading i {
     color: var(--sc-primary) !important;
+}
+
+/* Dark Mode Overrides for Image/Icon Wraps */
+html[data-smartlearn-mode="dark"] #smartcatalog-wizard .sc-wizard-img-wrap,
+html[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-img-wrap,
+[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-img-wrap,
+body.smartlearn-dark #smartcatalog-wizard .sc-wizard-img-wrap,
+body.dark-mode #smartcatalog-wizard .sc-wizard-img-wrap {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-smartlearn-mode="dark"] #smartcatalog-wizard .sc-wizard-icon-wrap,
+html[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-icon-wrap,
+[data-bs-theme="dark"] #smartcatalog-wizard .sc-wizard-icon-wrap,
+body.smartlearn-dark #smartcatalog-wizard .sc-wizard-icon-wrap,
+body.dark-mode #smartcatalog-wizard .sc-wizard-icon-wrap {
+    background: rgba(var(--sc-primary-rgb), 0.12);
 }
