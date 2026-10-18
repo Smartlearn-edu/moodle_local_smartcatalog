@@ -356,7 +356,7 @@ class external extends external_api
                                                     $clean = html_entity_decode($clean, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                                                     // UTF-8 safe removal of leading bullets/dashes/whitespace (never use byte-based ltrim with multibyte chars).
                                                     $clean = preg_replace('/^[\s\x{2022}\x{00B7}\x{2013}\x{2014}\*\-]+/u', '', $clean);
-                                                    $clean = \core_text::clean_utf8(trim($clean));
+                                                    $clean = util::clean_utf8(trim($clean));
                                                     if ($clean !== '') {
                                                         $skillitems[] = ['text' => $clean];
                                                     }
@@ -401,7 +401,7 @@ class external extends external_api
                             $upic->size = 100;
                             $courseteachers[] = [
                                 'id' => (int) $tr->id,
-                                'name' => \core_text::clean_utf8(fullname($tr)),
+                                'name' => util::clean_utf8(fullname($tr)),
                                 'imageurl' => $upic->get_url($PAGE)->out(false)
                             ];
                         }
@@ -409,25 +409,25 @@ class external extends external_api
 
                     $items[] = [
                         'id' => (int) $course->id,
-                        'name' => \core_text::clean_utf8(util::format_mlang_string($course->fullname, $coursecontext)),
-                        'description' => \core_text::clean_utf8(util::format_mlang_text($course->summary, $coursecontext, \FORMAT_HTML)),
+                        'name' => util::clean_utf8(util::format_mlang_string($course->fullname, $coursecontext)),
+                        'description' => util::clean_utf8(util::format_mlang_text($course->summary, $coursecontext, \FORMAT_HTML)),
                         'imageurl' => $imageurl,
                         'isfallback' => (bool) $isfallback,
                         'enrolledcount' => (int) $enrolledcount,
-                        'lastupdated' => \core_text::clean_utf8((string)$lastupdated),
+                        'lastupdated' => util::clean_utf8((string)$lastupdated),
                         'activitycount' => (int) $activitycount,
-                        'categoryname' => \core_text::clean_utf8((string)$categoryname),
+                        'categoryname' => util::clean_utf8((string)$categoryname),
                         'hasskills' => (bool) $hasskills,
                         'skillitems' => $skillitems,
-                        'popupcontent' => \core_text::clean_utf8((string)$popupcontent),
+                        'popupcontent' => util::clean_utf8((string)$popupcontent),
                         'teachers' => $courseteachers
                     ];
                 } catch (\Throwable $courseerr) {
                     debugging('SmartCatalog: Error processing course ' . ($course->id ?? 0) . ' - ' . $courseerr->getMessage(), DEBUG_DEVELOPER);
                     // Fallback so a single course error never breaks the catalog.
                     if (!empty($course->visible)) {
-                        $fallbackname = \core_text::clean_utf8(strip_tags((string)($course->fullname ?? 'Course')));
-                        $fallbackdesc = \core_text::clean_utf8((string)($course->summary ?? ''));
+                        $fallbackname = util::clean_utf8(strip_tags((string)($course->fullname ?? 'Course')));
+                        $fallbackdesc = util::clean_utf8((string)($course->summary ?? ''));
                         $items[] = [
                             'id' => (int) ($course->id ?? 0),
                             'name' => $fallbackname,

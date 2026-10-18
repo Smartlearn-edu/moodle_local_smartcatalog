@@ -70,6 +70,20 @@ class util {
     }
 
     /**
+     * Safely sanitize a string to guaranteed valid UTF-8.
+     * Removes any broken byte sequences without corrupting emojis or multibyte characters.
+     *
+     * @param string|null $text
+     * @return string
+     */
+    public static function clean_utf8(?string $text): string {
+        if ($text === null || $text === '') {
+            return '';
+        }
+        return mb_convert_encoding((string)$text, 'UTF-8', 'UTF-8');
+    }
+
+    /**
      * Formats HTML or long text and ensures multi-language filter tags are properly processed.
      *
      * @param string|null $text The raw text to format.
