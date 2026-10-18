@@ -405,10 +405,24 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str'], fun
             });
         }).fail(function (ex) {
             console.error(ex);
-            $('#sc-results-container').html(
-                '<div class="alert alert-danger w-100 text-center">' +
-                '<i class="fa fa-exclamation-triangle"></i> ' + strings.error_loading_data + '</div>'
-            );
+            var errHtml = '<div class="alert alert-danger w-100 text-center">' +
+                '<i class="fa fa-exclamation-triangle"></i> ' + strings.error_loading_data + '</div>';
+
+            if (ex) {
+                var msg = ex.message || ex.error || (typeof ex === 'string' ? ex : '');
+                var dbg = ex.debuginfo || '';
+                var trace = ex.backtrace || '';
+                var resp = ex.responseText || '';
+
+                errHtml += '<div class="alert alert-warning text-start mt-2 p-3" style="font-family: monospace; font-size: 13px;">' +
+                    '<h6 class="fw-bold mb-2 text-danger"><i class="fa fa-bug"></i> Debug Details:</h6>' +
+                    (msg ? '<div><strong>Error:</strong> ' + msg + '</div>' : '') +
+                    (dbg ? '<div class="mt-2"><strong>Debug Info:</strong><pre class="bg-light p-2 border rounded mt-1 mb-1" style="white-space: pre-wrap;">' + dbg + '</pre></div>' : '') +
+                    (trace ? '<div class="mt-2"><strong>Stack Trace:</strong><pre class="bg-light p-2 border rounded mt-1 mb-1" style="white-space: pre-wrap; font-size: 11px;">' + trace + '</pre></div>' : '') +
+                    (resp ? '<div class="mt-2"><strong>Server Response:</strong><div class="bg-light p-2 border rounded mt-1" style="max-height: 200px; overflow-y: auto;">' + resp + '</div></div>' : '') +
+                    '</div>';
+            }
+            $('#sc-results-container').html(errHtml);
         });
     }
 
