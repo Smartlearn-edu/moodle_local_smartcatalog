@@ -1,10 +1,25 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 defined('MOODLE_INTERNAL') || die();
 
 
 if ($hassiteconfig) {
     $settings = new admin_settingpage('local_smartcatalog', get_string('pluginname', 'local_smartcatalog'));
-    
+
     // Get custom fields of type select or checkbox using core API
     $customfields = [];
     if (class_exists('\\core_customfield\\handler')) {
@@ -32,7 +47,7 @@ if ($hassiteconfig) {
         'ecommerce',
         [
             'ecommerce' => get_string('mode_ecommerce', 'local_smartcatalog'),
-            'wizard' => get_string('mode_wizard', 'local_smartcatalog')
+            'wizard' => get_string('mode_wizard', 'local_smartcatalog'),
         ]
     ));
 
@@ -136,7 +151,6 @@ if ($hassiteconfig) {
         60,
         5
     ));
-    
+
     $ADMIN->add('localplugins', $settings);
 }
-

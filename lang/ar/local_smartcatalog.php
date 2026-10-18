@@ -108,3 +108,4 @@ $string['wizard_courses_in'] = 'الدورات في {$a}';
 $string['failed_to_load_structure'] = 'فشل تحميل الهيكل.';
 $string['courses_count'] = '{$a} دورة';
 $string['error_loading_data'] = 'حدث خطأ أثناء تحميل البيانات من الخادم.';
+$string['privacy:metadata'] = 'لا يقوم مكون الدليل الذكي بتخزين أي بيانات شخصية للمستخدمين.';

@@ -1,10 +1,24 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Utility helper methods for local_smartcatalog.
  *
  * @package    local_smartcatalog
- * @copyright  2024 Your Name
+ * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -16,7 +30,6 @@ use context_system;
 defined('MOODLE_INTERNAL') || die();
 
 class util {
-
     /**
      * Formats a short string / heading and ensures multi-language filter tags
      * (such as filter_multilang2 {mlang xx}...{mlang} and core filter_multilang)
@@ -161,10 +174,10 @@ class util {
                         continue;
                     }
                     if (strpos($line, '=') !== false) {
-                        list($key, $val) = explode('=', $line, 2);
+                        [$key, $val] = explode('=', $line, 2);
                         $categoryimagemap[trim($key)] = trim($val);
                     } else if (strpos($line, '|') !== false) {
-                        list($key, $val) = explode('|', $line, 2);
+                        [$key, $val] = explode('|', $line, 2);
                         $categoryimagemap[trim($key)] = trim($val);
                     }
                 }
@@ -279,7 +292,7 @@ class util {
                 'totalcourses' => 0,
                 'categoriescount' => 0,
                 'hascontent' => false,
-                'tree' => null
+                'tree' => null,
             ];
         }
 
@@ -299,7 +312,7 @@ class util {
         // Fetch all visible courses within these categories.
         $coursesbycat = [];
         if (!empty($catids)) {
-            list($insql, $inparams) = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED);
+            [$insql, $inparams] = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED);
             $courses = $DB->get_records_select(
                 'course',
                 "category $insql AND visible = 1 AND id <> :siteid",
@@ -319,7 +332,7 @@ class util {
         }
 
         // Recursive tree builder closure.
-        $buildnode = function(int $catid) use (&$buildnode, $allcats, $coursesbycat, $context): array {
+        $buildnode = function (int $catid) use (&$buildnode, $allcats, $coursesbycat, $context): array {
             $cat = $allcats[$catid];
             $directcourses = $coursesbycat[$catid] ?? [];
             $subcategories = [];
@@ -353,7 +366,7 @@ class util {
             'totalcourses' => (int)$tree['totalcourses'],
             'categoriescount' => count($descendantcats ?: []),
             'hascontent' => $hascontent,
-            'tree' => $tree
+            'tree' => $tree,
         ];
     }
 }

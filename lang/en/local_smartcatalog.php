@@ -108,5 +108,4 @@ $string['wizard_courses_in'] = 'Courses in {$a}';
 $string['failed_to_load_structure'] = 'Failed to load structure';
 $string['courses_count'] = '{$a} Courses';
 $string['error_loading_data'] = 'Error loading data from server.';
-
-
+$string['privacy:metadata'] = 'The Smart Catalog plugin does not store any personal user data.';

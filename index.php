@@ -1,10 +1,24 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Main Smart Catalog page
  *
  * @package    local_smartcatalog
- * @copyright  2024 Your Name
+ * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -93,7 +107,7 @@ if (!empty($featured_courses_cfg)) {
 }
 $featured_count = 0;
 if (!empty($featured_ids)) {
-    list($finsql, $finparams) = $DB->get_in_or_equal($featured_ids, SQL_PARAMS_NAMED, 'feat');
+    [$finsql, $finparams] = $DB->get_in_or_equal($featured_ids, SQL_PARAMS_NAMED, 'feat');
     $finparams['siteid'] = SITEID;
     $featured_count = $DB->count_records_sql(
         "SELECT COUNT(id) FROM {course} WHERE id <> :siteid AND visible = 1 AND id $finsql",
@@ -134,14 +148,14 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
     try {
         $handler = \core_customfield\handler::get_handler('core_course', 'course');
         $categories = $handler->get_categories_with_fields();
-        
+
         foreach ($categories as $cat) {
             foreach ($cat->get_fields() as $field) {
                 $shortname = $field->get('shortname');
                 if (in_array($shortname, $selected_shortnames)) {
                     $type = $field->get('type');
                     $options = [];
-                    
+
                     if ($type === 'select' || $type === 'multivalue') {
                         $config = $field->get('configdata');
                         $configdata = is_string($config) ? json_decode($config) : (object)$config;
@@ -156,20 +170,20 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
                         }
                     } else if ($type === 'checkbox') {
                         $options[] = ['value' => '1', 'label' => get_string('yes')];
-                        $options[] = ['value' => '0', 'label' => get_string('no')]; 
+                        $options[] = ['value' => '0', 'label' => get_string('no')];
                     }
-                    
+
                     if (!empty($options)) {
                         $templatecontext['customfield_filters'][] = [
                             'shortname' => $shortname,
                             'name' => \local_smartcatalog\util::format_mlang_string($field->get('name'), $context),
-                            'options' => $options
+                            'options' => $options,
                         ];
                     }
                 }
             }
         }
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         // Suppress
     }
 }

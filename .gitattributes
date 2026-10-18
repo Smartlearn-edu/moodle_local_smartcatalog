@@ -1,0 +1,9 @@
+# Exclude non-production documentation and repository files from release archives
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.directory export-ignore
+/competitive_analysis.md export-ignore
+/old-PLAN.md export-ignore
+/PLAN.md export-ignore
+/SUMMARY_PROGRAM_INTEGRATION.md export-ignore
+/visitor_access_fix_report.md export-ignore
