@@ -1,18 +1,56 @@
-<div class="local-smartcatalog-container" id="smartcatalog-app" data-initial-display="{{initial_display}}">
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_smartcatalog/catalog
+
+    Main e-commerce storefront catalog template.
+
+    Example context (json):
+    {
+        "show_filter_course": true,
+        "show_filter_program": false,
+        "show_filter_teacher": true,
+        "show_button_featured": true,
+        "show_button_all": true,
+        "initial_display": "featured",
+        "featured_count": 2,
+        "allcoursescount": 10,
+        "isloggedin": 1,
+        "show_hide_enrolled": true,
+        "topcategories": [],
+        "teachers": [],
+        "customfield_filters": []
+    }
+}}
+<div class="local-smartcatalog-container" id="smartcatalog-app" data-initial-display="{{initial_display}}" data-loggedin="{{isloggedin}}">
     <div class="sc-tabs mb-4 text-center">
         {{#show_filter_course}}
-        <button class="btn btn-primary btn-lg sc-tab-btn active" data-type="course">
-            <i class="fa fa-graduation-cap"></i> {{#str}} type_course, local_smartcatalog {{/str}}
+        <button class="btn btn-primary btn-lg sc-tab-btn active" data-type="course" type="button">
+            <i class="fa fa-graduation-cap" aria-hidden="true"></i> {{#str}} type_course, local_smartcatalog {{/str}}
         </button>
         {{/show_filter_course}}
         {{#show_filter_program}}
-        <button class="btn btn-outline-primary btn-lg sc-tab-btn" data-type="program">
-            <i class="fa fa-sitemap"></i> {{#str}} type_program, local_smartcatalog {{/str}}
+        <button class="btn btn-outline-primary btn-lg sc-tab-btn" data-type="program" type="button">
+            <i class="fa fa-sitemap" aria-hidden="true"></i> {{#str}} type_program, local_smartcatalog {{/str}}
         </button>
         {{/show_filter_program}}
         {{#show_filter_teacher}}
-        <button class="btn btn-outline-primary btn-lg sc-tab-btn" data-type="teacher">
-            <i class="fa fa-users"></i> {{#str}} type_teacher, local_smartcatalog {{/str}}
+        <button class="btn btn-outline-primary btn-lg sc-tab-btn" data-type="teacher" type="button">
+            <i class="fa fa-users" aria-hidden="true"></i> {{#str}} type_teacher, local_smartcatalog {{/str}}
         </button>
         {{/show_filter_teacher}}
     </div>
@@ -21,11 +59,9 @@
         <div id="sc-course-filters">
             <div class="d-flex align-items-start flex-wrap gap-3 mb-3 sc-top-filter-bar">
                 <div class="sc-filter-item sc-filter-item-search mb-2" style="flex: 0 1 340px; min-width: 250px;">
-                    <label class="sc-filter-label fw-bold mb-1 d-block">{{#str}} search, local_smartcatalog {{/str}}</label>
+                    <label class="sc-filter-label fw-bold mb-1 d-block" for="sc-search-input">{{#str}} search, local_smartcatalog {{/str}}</label>
                     <div class="input-group">
-                        <div class="input-group-prepend">
-                            <span class="input-group-text border-end-0"><i class="fa fa-search text-muted"></i></span>
-                        </div>
+                        <span class="input-group-text border-end-0"><i class="fa fa-search text-muted" aria-hidden="true"></i></span>
                         <input type="text" id="sc-search-input" class="form-control border-start-0 ps-0" placeholder="{{#str}} search_placeholder, local_smartcatalog {{/str}}">
                     </div>
                     <div class="d-flex align-items-center flex-wrap gap-3 mt-2">
@@ -33,15 +69,17 @@
                             <input type="checkbox" class="form-check-input" id="sc-extended-search">
                             <label class="form-check-label text-muted pointer" style="font-size: 0.85rem; padding-top: 2px;" for="sc-extended-search">{{#str}}extended_search, local_smartcatalog{{/str}}</label>
                         </div>
+                        {{#show_hide_enrolled}}
                         <div class="form-check m-0">
                             <input type="checkbox" class="form-check-input" id="sc-hide-enrolled">
                             <label class="form-check-label text-muted pointer" style="font-size: 0.85rem; padding-top: 2px;" for="sc-hide-enrolled">{{#str}} hide_enrolled, local_smartcatalog {{/str}}</label>
                         </div>
+                        {{/show_hide_enrolled}}
                     </div>
                 </div>
 
                 <div class="sc-filter-item sc-filter-item-sort mb-2" style="flex: 0 0 auto; min-width: 170px;">
-                    <label class="sc-filter-label fw-bold mb-1 d-block">{{#str}} sort_by, local_smartcatalog {{/str}}</label>
+                    <label class="sc-filter-label fw-bold mb-1 d-block" for="sc-sort-select">{{#str}} sort_by, local_smartcatalog {{/str}}</label>
                     <select id="sc-sort-select" class="form-select">
                         <option value="newest">{{#str}} sort_newest, local_smartcatalog {{/str}}</option>
                         <option value="popular">{{#str}} sort_popular, local_smartcatalog {{/str}}</option>
@@ -52,7 +90,7 @@
 
                 {{#show_filter_teacher}}
                 <div class="sc-filter-item sc-filter-item-teacher mb-2" style="flex: 0 1 260px; min-width: 200px; max-width: 380px;">
-                    <label class="sc-filter-label fw-bold mb-1 d-block">{{#str}} type_teacher, local_smartcatalog {{/str}}</label>
+                    <label class="sc-filter-label fw-bold mb-1 d-block" for="sc-teacher-select">{{#str}} type_teacher, local_smartcatalog {{/str}}</label>
                     <select id="sc-teacher-select" class="form-select">
                         <option value="0">{{#str}} all_teachers, local_smartcatalog {{/str}}</option>
                         {{#teachers}}
@@ -69,7 +107,7 @@
                     <div class="sc-cat-buttons-container d-flex align-items-center flex-wrap gap-2">
                         {{#show_button_featured}}
                         <button type="button" class="btn sc-cat-btn sc-cat-btn-featured" data-id="featured" data-depth="0" data-name="{{#str}} featured, local_smartcatalog {{/str}}">
-                            <i class="fa fa-star text-warning me-1"></i>
+                            <i class="fa fa-star text-warning me-1" aria-hidden="true"></i>
                             <span class="sc-cat-btn-name">{{#str}} featured, local_smartcatalog {{/str}}</span>
                             {{#featured_count}}
                             <span class="sc-cat-badge">{{featured_count}}</span>
@@ -101,7 +139,7 @@
         </div>
 
         <div id="sc-teacher-filters" style="display:none;">
-            <p class="text-muted m-0"><i class="fa fa-info-circle me-1"></i> {{#str}} showing_all_teachers, local_smartcatalog {{/str}}</p>
+            <p class="text-muted m-0"><i class="fa fa-info-circle me-1" aria-hidden="true"></i> {{#str}} showing_all_teachers, local_smartcatalog {{/str}}</p>
         </div>
     </div>
 
@@ -110,27 +148,9 @@
         <div class="col-md-3 mb-4 sc-filter-sidebar-col" id="sc-filter-sidebar-col">
             <div class="sc-custom-filters sticky-top" style="top: 20px; z-index: 10;">
                 <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom sc-filter-header">
-                    <h5 class="m-0 sc-filter-sidebar-title"><i class="fa fa-sliders me-2"></i> {{#str}} filters, local_smartcatalog {{/str}}</h5>
-                    <button class="sc-filter-close-btn" id="sc-close-filters-btn" title="Toggle Filters" type="button" onclick="
-                        var sb = document.getElementById('sc-filter-sidebar-col');
-                        var rc = document.getElementById('sc-results-col');
-                        if(sb) sb.style.display = 'none';
-                        if(rc) { rc.classList.remove('col-md-9'); rc.classList.add('col-md-12'); }
-                        if(!document.getElementById('sc-floating-filter-toggle')){
-                            var t = document.createElement('button');
-                            t.id = 'sc-floating-filter-toggle';
-                            t.className = 'sc-floating-filter-toggle';
-                            t.title = 'Show Filters';
-                            t.innerHTML = '<i class=\'fa fa-filter\'></i>';
-                            t.onclick = function() {
-                                if(sb) sb.style.display = '';
-                                if(rc) { rc.classList.remove('col-md-12'); rc.classList.add('col-md-9'); }
-                                this.remove();
-                            };
-                            document.body.appendChild(t);
-                        }
-                    ">
-                        <i class="fa fa-columns"></i>
+                    <h5 class="m-0 sc-filter-sidebar-title"><i class="fa fa-sliders me-2" aria-hidden="true"></i> {{#str}} filters, local_smartcatalog {{/str}}</h5>
+                    <button class="sc-filter-close-btn" id="sc-close-filters-btn" title="{{#str}} toggle_filters, local_smartcatalog {{/str}}" aria-label="{{#str}} toggle_filters, local_smartcatalog {{/str}}" type="button">
+                        <i class="fa fa-columns" aria-hidden="true"></i>
                     </button>
                 </div>
                 {{#customfield_filters}}
@@ -141,8 +161,8 @@
                     <div class="sc-custom-field-options px-1" data-field="{{shortname}}">
                         {{#options}}
                         <div class="form-check mb-2">
-                            <input type="checkbox" class="form-check-input sc-cf-checkbox" id="cf_{{shortname}}_{{value}}" value="{{value}}" data-field="{{shortname}}">
-                            <label class="form-check-label pointer" for="cf_{{shortname}}_{{value}}" style="padding-top:2px;">{{label}}</label>
+                            <input type="checkbox" class="form-check-input sc-cf-checkbox" id="cf_{{shortname}}_{{index}}" value="{{value}}" data-field="{{shortname}}">
+                            <label class="form-check-label pointer" for="cf_{{shortname}}_{{index}}" style="padding-top:2px;">{{label}}</label>
                         </div>
                         {{/options}}
                     </div>
@@ -155,7 +175,7 @@
         <div class="sc-results-col {{#customfield_filters.0}}col-md-9{{/customfield_filters.0}}{{^customfield_filters.0}}col-12{{/customfield_filters.0}}" id="sc-results-col">
             <div id="sc-results-container" class="row">
                 <div class="sc-loading text-center w-100 py-5">
-                    <i class="fa fa-spinner fa-spin fa-3x text-primary"></i>
+                    <i class="fa fa-spinner fa-spin fa-3x text-primary" aria-hidden="true"></i>
                 </div>
             </div>
         </div>

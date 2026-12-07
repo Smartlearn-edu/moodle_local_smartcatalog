@@ -1,0 +1,106 @@
+name: Moodle Plugin CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: moodle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "true"
+          MARIADB_DATABASE: moodle
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            moodle-branch: 'MOODLE_405_STABLE'
+            db: 'pgsql'
+          - php: '8.3'
+            moodle-branch: 'MOODLE_500_STABLE'
+            db: 'mariadb'
+
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, mysqli, pgsql, xml, zip, intl, gd, soap, curl
+          ini-values: max_input_vars=5000
+
+      - name: Install Moodle Plugin CI
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          echo "$GITHUB_WORKSPACE/ci/bin" >> $GITHUB_PATH
+
+      - name: Install Moodle
+        run: |
+          moodle-plugin-ci install --plugin=plugin --db-type=${{ matrix.db }} --moodle-branch=${{ matrix.moodle-branch }}
+        env:
+          DB_HOST: 127.0.0.1
+
+      - name: PHP Lint
+        if: always()
+        run: moodle-plugin-ci phplint
+
+      - name: PHP Copy/Paste Detector
+        if: always()
+        run: moodle-plugin-ci phpcpd || true
+
+      - name: Moodle Code Checker
+        if: always()
+        run: moodle-plugin-ci phpcs --max-warnings 0
+
+      - name: PHPDoc Checker
+        if: always()
+        run: moodle-plugin-ci phpdoc
+
+      - name: Validate Plugin
+        if: always()
+        run: moodle-plugin-ci validate
+
+      - name: Mustache Lint
+        if: always()
+        run: moodle-plugin-ci mustache
+
+      - name: Grunt
+        if: always()
+        run: moodle-plugin-ci grunt
+
+      - name: PHPUnit
+        if: always()
+        run: moodle-plugin-ci phpunit

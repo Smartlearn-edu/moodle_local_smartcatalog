@@ -19,13 +19,14 @@
  *
  * @package    local_smartcatalog
  * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026101800; // The current plugin version (Date: YYYYMMDDXX).
-$plugin->requires  = 2022112800; // Requires this Moodle version (4.1 or later).
+$plugin->version   = 2026120700; // The current plugin version (Date: YYYYMMDDXX).
+$plugin->requires  = 2023042400; // Requires this Moodle version (4.2 or later).
+$plugin->supported = [402, 502];
 $plugin->component = 'local_smartcatalog'; // Full name of the plugin.
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->release   = 'v1.0.0';

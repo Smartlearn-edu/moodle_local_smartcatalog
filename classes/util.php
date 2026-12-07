@@ -19,7 +19,7 @@
  *
  * @package    local_smartcatalog
  * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_smartcatalog;
@@ -27,9 +27,94 @@ namespace local_smartcatalog;
 use context;
 use context_system;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Utility helper class for local_smartcatalog.
+ *
+ * @package    local_smartcatalog
+ * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class util {
+    /**
+     * Checks whether the optional tool_muprog plugin is installed and its tables exist.
+     *
+     * @return bool
+     */
+    public static function is_programs_available(): bool {
+        global $DB;
+
+        static $available = null;
+        if ($available !== null) {
+            return $available;
+        }
+
+        $available = (\core_component::get_plugin_directory('tool', 'muprog') !== null)
+            && $DB->get_manager()->table_exists('tool_muprog_program');
+
+        return $available;
+    }
+
+    /**
+     * Validates that a URL is safe for rendering in img src or anchor href attributes.
+     * Rejects empty strings, @@PLUGINFILE@@ placeholders, protocol-relative URLs, and javascript: URIs.
+     *
+     * @param string $url
+     * @return bool
+     */
+    public static function is_safe_url(string $url): bool {
+        $url = trim($url);
+        if ($url === '' || strpos($url, '@@PLUGINFILE@@') !== false) {
+            return false;
+        }
+
+        if (strpos($url, '//') === 0) {
+            return false;
+        }
+
+        return stripos($url, 'https://') === 0
+            || stripos($url, 'http://') === 0
+            || strpos($url, '/') === 0;
+    }
+
+    /**
+     * Parses and caches the category image URL mapping from plugin settings.
+     *
+     * @return array<string, string>
+     */
+    private static function get_category_image_map(): array {
+        static $categoryimagemap = null;
+        if ($categoryimagemap !== null) {
+            return $categoryimagemap;
+        }
+
+        $categoryimagemap = [];
+        $mappingcfg = get_config('local_smartcatalog', 'category_images');
+        if (!empty($mappingcfg)) {
+            $lines = preg_split("/\r\n|\n|\r/", $mappingcfg);
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if ($line === '' || strpos($line, '#') === 0) {
+                    continue;
+                }
+                if (strpos($line, '=') !== false) {
+                    [$key, $val] = explode('=', $line, 2);
+                } else if (strpos($line, '|') !== false) {
+                    [$key, $val] = explode('|', $line, 2);
+                } else {
+                    continue;
+                }
+
+                $key = trim($key);
+                $val = trim($val);
+                if ($key !== '' && self::is_safe_url($val)) {
+                    $categoryimagemap[$key] = $val;
+                }
+            }
+        }
+
+        return $categoryimagemap;
+    }
+
     /**
      * Formats a short string / heading and ensures multi-language filter tags
      * (such as filter_multilang2 {mlang xx}...{mlang} and core filter_multilang)
@@ -145,110 +230,187 @@ class util {
     }
 
     /**
-     * Resolves and returns the image URL for a given course category.
+     * Bulk-resolves image URLs for an array of course category records without N+1 queries.
+     *
      * Supports:
-     * 1. Direct admin setting mapping (local_smartcatalog/category_images).
+     * 1. Direct admin setting mapping (local_smartcatalog/category_images) by id, idnumber, or name.
      * 2. Category description files area ('coursecat', 'description').
      * 3. Embedded <img> tags inside category description HTML.
      * 4. Course category custom fields ('core_course_category').
      *
-     * @param int $categoryid
-     * @return string Valid image URL or empty string if not found.
+     * @param array $categories Array of category objects (each must have at least ->id).
+     * @return array<int, string> Map of categoryid => image URL.
      */
-    public static function get_category_image_url(int $categoryid): string {
-        global $DB, $CFG;
+    public static function get_category_image_urls(array $categories): array {
+        global $DB;
 
-        if ($categoryid <= 0) {
-            return '';
-        }
-
-        static $categoryimagemap = null;
-        if ($categoryimagemap === null) {
-            $categoryimagemap = [];
-            $mappingcfg = get_config('local_smartcatalog', 'category_images');
-            if (!empty($mappingcfg)) {
-                $lines = preg_split("/\r\n|\n|\r/", $mappingcfg);
-                foreach ($lines as $line) {
-                    $line = trim($line);
-                    if ($line === '' || strpos($line, '#') === 0) {
-                        continue;
-                    }
-                    if (strpos($line, '=') !== false) {
-                        [$key, $val] = explode('=', $line, 2);
-                        $categoryimagemap[trim($key)] = trim($val);
-                    } else if (strpos($line, '|') !== false) {
-                        [$key, $val] = explode('|', $line, 2);
-                        $categoryimagemap[trim($key)] = trim($val);
-                    }
-                }
+        $results = [];
+        $catbyid = [];
+        foreach ($categories as $cat) {
+            $catid = (int)($cat->id ?? 0);
+            if ($catid > 0) {
+                $catbyid[$catid] = $cat;
+                $results[$catid] = '';
             }
         }
 
-        // 1. Check direct ID mapping in settings.
-        if (isset($categoryimagemap[(string)$categoryid])) {
-            return $categoryimagemap[(string)$categoryid];
+        if (empty($catbyid)) {
+            return $results;
         }
 
-        // 2. Check standard Moodle course category description files.
+        $categoryimagemap = self::get_category_image_map();
+        $unresolvedids = [];
+
+        // 1. Check direct ID, idnumber, or name mapping in settings.
+        foreach ($catbyid as $catid => $cat) {
+            if (isset($categoryimagemap[(string)$catid])) {
+                $results[$catid] = $categoryimagemap[(string)$catid];
+                continue;
+            }
+            if (!empty($cat->idnumber) && isset($categoryimagemap[$cat->idnumber])) {
+                $results[$catid] = $categoryimagemap[$cat->idnumber];
+                continue;
+            }
+            if (!empty($cat->name) && isset($categoryimagemap[$cat->name])) {
+                $results[$catid] = $categoryimagemap[$cat->name];
+                continue;
+            }
+            $unresolvedids[] = $catid;
+        }
+
+        if (empty($unresolvedids)) {
+            return $results;
+        }
+
+        // 2. Bulk-query category contexts and description files ('coursecat', 'description').
         try {
-            $context = \context_coursecat::instance($categoryid, IGNORE_MISSING);
-            if ($context) {
-                $fs = get_file_storage();
-                $files = $fs->get_area_files($context->id, 'coursecat', 'description', 0, 'itemid, filepath, filename', false);
+            [$insql, $inparams] = $DB->get_in_or_equal($unresolvedids, SQL_PARAMS_NAMED, 'catctx');
+            $inparams['ctxlevel'] = CONTEXT_COURSECAT;
+            $contexts = $DB->get_records_select(
+                'context',
+                "contextlevel = :ctxlevel AND instanceid $insql",
+                $inparams,
+                '',
+                'id, instanceid'
+            );
+
+            if (!empty($contexts)) {
+                $ctxidtocatid = [];
+                foreach ($contexts as $ctx) {
+                    $ctxidtocatid[(int)$ctx->id] = (int)$ctx->instanceid;
+                }
+
+                [$ctxinsql, $ctxinparams] = $DB->get_in_or_equal(array_keys($ctxidtocatid), SQL_PARAMS_NAMED, 'fctx');
+                $files = $DB->get_records_select(
+                    'files',
+                    "contextid $ctxinsql AND component = 'coursecat' AND filearea = 'description' AND filename <> '.'",
+                    $ctxinparams,
+                    'contextid ASC, itemid ASC, filepath ASC, filename ASC',
+                    'id, contextid, component, filearea, itemid, filepath, filename, mimetype'
+                );
+
                 foreach ($files as $file) {
-                    if ($file->is_valid_image()) {
-                        return \moodle_url::make_pluginfile_url(
-                            $file->get_contextid(),
-                            $file->get_component(),
-                            $file->get_filearea(),
+                    $catid = $ctxidtocatid[(int)$file->contextid] ?? 0;
+                    if ($catid > 0 && $results[$catid] === '' && strpos((string)$file->mimetype, 'image/') === 0) {
+                        $results[$catid] = \moodle_url::make_pluginfile_url(
+                            $file->contextid,
+                            $file->component,
+                            $file->filearea,
                             null,
-                            $file->get_filepath(),
-                            $file->get_filename()
+                            $file->filepath,
+                            $file->filename
                         )->out(false);
                     }
                 }
             }
-        } catch (\Exception $e) {
-            // Context might not exist or error in files API.
+        } catch (\Throwable $e) {
+            debugging('SmartCatalog: Error bulk-fetching category description files - ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
 
-        // 3. Check embedded <img> tag in category description.
-        $cat = $DB->get_record('course_categories', ['id' => $categoryid], 'id, name, idnumber, description, descriptionformat', IGNORE_MISSING);
-        if ($cat) {
-            // Also check if idnumber or name matches admin setting mapping.
+        // Filter remaining unresolved category IDs.
+        $unresolvedids = array_values(array_filter($unresolvedids, function ($catid) use ($results) {
+            return $results[$catid] === '';
+        }));
+
+        if (empty($unresolvedids)) {
+            return $results;
+        }
+
+        // 3. Check embedded <img> tags and missing idnumber/name mappings in bulk.
+        $missingdescids = [];
+        foreach ($unresolvedids as $catid) {
+            if (!property_exists($catbyid[$catid], 'description') || !property_exists($catbyid[$catid], 'idnumber')) {
+                $missingdescids[] = $catid;
+            }
+        }
+
+        if (!empty($missingdescids)) {
+            $fetchedcats = $DB->get_records_list(
+                'course_categories',
+                'id',
+                $missingdescids,
+                '',
+                'id, name, idnumber, description'
+            );
+            foreach ($fetchedcats as $fc) {
+                $catbyid[(int)$fc->id] = $fc;
+            }
+        }
+
+        foreach ($unresolvedids as $catid) {
+            $cat = $catbyid[$catid];
             if (!empty($cat->idnumber) && isset($categoryimagemap[$cat->idnumber])) {
-                return $categoryimagemap[$cat->idnumber];
+                $results[$catid] = $categoryimagemap[$cat->idnumber];
+                continue;
             }
             if (!empty($cat->name) && isset($categoryimagemap[$cat->name])) {
-                return $categoryimagemap[$cat->name];
+                $results[$catid] = $categoryimagemap[$cat->name];
+                continue;
             }
-
             if (!empty($cat->description) && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $cat->description, $matches)) {
                 $src = trim($matches[1]);
-                if (!empty($src)) {
-                    return $src;
+                if (self::is_safe_url($src)) {
+                    $results[$catid] = $src;
                 }
             }
         }
 
-        // 4. Check course category custom fields.
+        // Filter remaining unresolved category IDs for custom fields check.
+        $unresolvedids = array_values(array_filter($unresolvedids, function ($catid) use ($results) {
+            return $results[$catid] === '';
+        }));
+
+        if (empty($unresolvedids)) {
+            return $results;
+        }
+
+        // 4. Bulk-fetch course category custom fields.
         if (class_exists('\\core_customfield\\handler')) {
             try {
                 $handler = \core_customfield\handler::get_handler('core_course_category', 'category');
                 if ($handler) {
-                    $datas = $handler->get_instance_data($categoryid);
-                    foreach ($datas as $data) {
-                        $field = $data->get_field();
-                        $shortname = strtolower($field->get('shortname'));
-                        if (in_array($shortname, ['image', 'categoryimage', 'category_image', 'icon', 'picture', 'photo'])) {
+                    $instancesdata = $handler->get_instances_data($unresolvedids);
+                    $allowednames = ['image', 'categoryimage', 'category_image', 'icon', 'picture', 'photo'];
+                    foreach ($instancesdata as $catid => $datas) {
+                        $catid = (int)$catid;
+                        if (!isset($results[$catid]) || $results[$catid] !== '') {
+                            continue;
+                        }
+                        foreach ($datas as $data) {
+                            $field = $data->get_field();
+                            $shortname = strtolower($field->get('shortname'));
+                            if (!in_array($shortname, $allowednames, true)) {
+                                continue;
+                            }
                             $value = $data->get_value();
-                            if (!empty($value) && is_string($value) && (strpos($value, 'http') === 0 || strpos($value, '/') === 0)) {
-                                return $value;
+                            if (is_string($value) && self::is_safe_url($value)) {
+                                $results[$catid] = trim($value);
+                                break;
                             }
                             if (method_exists($data, 'get_file')) {
                                 $file = $data->get_file();
                                 if ($file && $file->is_valid_image()) {
-                                    return \moodle_url::make_pluginfile_url(
+                                    $results[$catid] = \moodle_url::make_pluginfile_url(
                                         $file->get_contextid(),
                                         $file->get_component(),
                                         $file->get_filearea(),
@@ -256,17 +418,45 @@ class util {
                                         $file->get_filepath(),
                                         $file->get_filename()
                                     )->out(false);
+                                    break;
                                 }
                             }
                         }
                     }
                 }
-            } catch (\Exception $e) {
-                // Suppress.
+            } catch (\Throwable $e) {
+                debugging('SmartCatalog: Error bulk-fetching category custom fields - ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
         }
 
-        return '';
+        return $results;
+    }
+
+    /**
+     * Resolves and returns the image URL for a given course category.
+     *
+     * @param int $categoryid
+     * @return string Valid image URL or empty string if not found.
+     */
+    public static function get_category_image_url(int $categoryid): string {
+        global $DB;
+
+        if ($categoryid <= 0) {
+            return '';
+        }
+
+        $cat = $DB->get_record(
+            'course_categories',
+            ['id' => $categoryid],
+            'id, name, idnumber, description',
+            IGNORE_MISSING
+        );
+        if (!$cat) {
+            $cat = (object)['id' => $categoryid];
+        }
+
+        $urls = self::get_category_image_urls([$cat]);
+        return $urls[$categoryid] ?? '';
     }
 
     /**
@@ -284,7 +474,12 @@ class util {
             $context = context_system::instance();
         }
 
-        $rootcat = $DB->get_record('course_categories', ['id' => $categoryid, 'visible' => 1], 'id, name, parent, path, sortorder', IGNORE_MISSING);
+        $rootcat = $DB->get_record(
+            'course_categories',
+            ['id' => $categoryid, 'visible' => 1],
+            'id, name, parent, path, sortorder',
+            IGNORE_MISSING
+        );
         if (!$rootcat) {
             return [
                 'id' => $categoryid,
@@ -296,20 +491,38 @@ class util {
             ];
         }
 
-        // Fetch all visible descendant categories under this category.
-        $pathlike = $rootcat->path . '/%';
+        // Fetch all visible descendant categories under this category using portable sql_like().
+        $pathlike = $DB->sql_like_escape($rootcat->path) . '/%';
         $descendantcats = $DB->get_records_select(
             'course_categories',
-            'visible = 1 AND path LIKE :pathlike',
+            'visible = 1 AND ' . $DB->sql_like('path', ':pathlike'),
             ['pathlike' => $pathlike],
             'sortorder ASC',
             'id, name, parent, path, sortorder'
         );
 
-        $allcats = [$rootcat->id => $rootcat] + ($descendantcats ?: []);
-        $catids = array_keys($allcats);
+        $rawcats = [$rootcat->id => $rootcat] + ($descendantcats ?: []);
 
-        // Fetch all visible courses within these categories.
+        // Prune subcategories whose intermediate ancestor category is hidden.
+        $allcats = [$rootcat->id => $rootcat];
+        $changed = true;
+        while ($changed) {
+            $changed = false;
+            foreach ($rawcats as $cid => $cat) {
+                if (isset($allcats[$cid])) {
+                    continue;
+                }
+                if (isset($allcats[(int)$cat->parent])) {
+                    $allcats[$cid] = $cat;
+                    $changed = true;
+                }
+            }
+        }
+
+        $catids = array_keys($allcats);
+        $visibledescendantcount = count($allcats) - 1;
+
+        // Fetch all visible courses within these reachable visible categories.
         $coursesbycat = [];
         if (!empty($catids)) {
             [$insql, $inparams] = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED);
@@ -364,7 +577,7 @@ class util {
             'id' => (int)$rootcat->id,
             'name' => self::format_mlang_string($rootcat->name, $context),
             'totalcourses' => (int)$tree['totalcourses'],
-            'categoriescount' => count($descendantcats ?: []),
+            'categoriescount' => $visibledescendantcount,
             'hascontent' => $hascontent,
             'tree' => $tree,
         ];

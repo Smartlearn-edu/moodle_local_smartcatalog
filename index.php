@@ -15,20 +15,23 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Main Smart Catalog page
+ * Main Smart Catalog page.
  *
  * @package    local_smartcatalog
  * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once('../../config.php');
 
-// Bypass Moodle's forcelogin setting to allow unauthenticated visitors
 global $CFG, $SITE;
-$CFG->forcelogin = false;
+
+if (!empty($CFG->forcelogin)) {
+    require_login();
+}
 
 $context = context_system::instance();
+require_capability('local/smartcatalog:view', $context);
 
 $PAGE->set_context($context);
 $PAGE->set_course($SITE);
@@ -40,19 +43,21 @@ $PAGE->set_heading(get_string('pluginname', 'local_smartcatalog'));
 $PAGE->set_pagelayout('report');
 $PAGE->add_body_class('smartcatalog-fullwidth');
 
-// Require login
-// require_login(); // Disabled to allow non-logged-in visitors to see the catalog
-
-// Fetch all visible categories to calculate hierarchical course counts.
-$allcats = $DB->get_records('course_categories', ['visible' => 1], 'sortorder ASC', 'id, name, parent, path');
+// Fetch all visible categories to calculate hierarchical course counts and bulk-load images.
+$allcats = $DB->get_records(
+    'course_categories',
+    ['visible' => 1],
+    'sortorder ASC',
+    'id, name, idnumber, description, parent, path'
+);
 
 // Direct course counts per category.
 $directcounts = $DB->get_records_sql_menu(
     "SELECT cc.id, COUNT(c.id)
-     FROM {course_categories} cc
-     LEFT JOIN {course} c ON c.category = cc.id AND c.id <> :siteid AND c.visible = 1
-     WHERE cc.visible = 1
-     GROUP BY cc.id",
+       FROM {course_categories} cc
+  LEFT JOIN {course} c ON c.category = cc.id AND c.id <> :siteid AND c.visible = 1
+      WHERE cc.visible = 1
+   GROUP BY cc.id",
     ['siteid' => SITEID]
 );
 
@@ -61,90 +66,110 @@ if (!empty($directcounts)) {
     $allcoursescount = (int)array_sum($directcounts);
 }
 
-$topcategories = [];
+$topcatobjects = [];
 foreach ($allcats as $cat) {
     if ((int)$cat->parent === 0) {
-        $count = 0;
-        foreach ($allcats as $child) {
-            if ($child->id == $cat->id || strpos($child->path, $cat->path . '/') === 0) {
-                $count += isset($directcounts[$child->id]) ? (int)$directcounts[$child->id] : 0;
-            }
-        }
-        $topcategories[] = [
-            'id' => (int)$cat->id,
-            'name' => \local_smartcatalog\util::format_mlang_string($cat->name, $context),
-            'coursecount' => $count,
-            'imageurl' => \local_smartcatalog\util::get_category_image_url($cat->id),
-        ];
+        $topcatobjects[$cat->id] = $cat;
     }
 }
 
-// Fetch all teachers for the teacher dropdown filter.
-$teachersql = "SELECT DISTINCT u.id, u.firstname, u.lastname,
-               u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
-               FROM {user} u
-               JOIN {role_assignments} ra ON ra.userid = u.id
-               JOIN {role} r ON r.id = ra.roleid
-               JOIN {context} ctx ON ctx.id = ra.contextid
-               WHERE r.shortname IN ('editingteacher', 'teacher') 
-               AND ctx.contextlevel = 50
-               AND u.deleted = 0 AND u.suspended = 0
-               ORDER BY u.firstname ASC, u.lastname ASC";
-$teacherrecords = $DB->get_records_sql($teachersql);
+$topcatimages = \local_smartcatalog\util::get_category_image_urls($topcatobjects);
+
+$topcategories = [];
+foreach ($topcatobjects as $cat) {
+    $count = 0;
+    foreach ($allcats as $child) {
+        if ($child->id == $cat->id || strpos($child->path, $cat->path . '/') === 0) {
+            $count += isset($directcounts[$child->id]) ? (int)$directcounts[$child->id] : 0;
+        }
+    }
+    $topcategories[] = [
+        'id' => (int)$cat->id,
+        'name' => \local_smartcatalog\util::format_mlang_string($cat->name, $context),
+        'coursecount' => $count,
+        'imageurl' => $topcatimages[(int)$cat->id] ?? '',
+    ];
+}
+
+$showteacher = get_config('local_smartcatalog', 'show_filter_teacher');
+$showprogram = get_config('local_smartcatalog', 'show_filter_program');
+$showcourse = get_config('local_smartcatalog', 'show_filter_course');
+
+$canviewteachers = empty($CFG->forceloginforprofiles) || (isloggedin() && !isguestuser());
+$showteacherenabled = $canviewteachers && ($showteacher === false ? true : (bool)$showteacher);
+$showprogramenabled = \local_smartcatalog\util::is_programs_available()
+    && ($showprogram === false ? true : (bool)$showprogram);
+$showcourseenabled = $showcourse === false ? true : (bool)$showcourse;
+
+// Fetch teachers for the teacher dropdown filter only when visible and permitted.
 $teachers = [];
-foreach ($teacherrecords as $t) {
-    $teachers[] = ['id' => $t->id, 'name' => fullname($t)];
+if ($showteacherenabled) {
+    $teachersql = "SELECT DISTINCT u.id, u.firstname, u.lastname,
+                          u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
+                     FROM {user} u
+                     JOIN {role_assignments} ra ON ra.userid = u.id
+                     JOIN {role} r ON r.id = ra.roleid
+                     JOIN {context} ctx ON ctx.id = ra.contextid
+                    WHERE r.archetype IN ('editingteacher', 'teacher')
+                      AND ctx.contextlevel = :contextcourse
+                      AND u.deleted = 0
+                      AND u.suspended = 0
+                 ORDER BY u.firstname ASC, u.lastname ASC";
+    $teacherrecords = $DB->get_records_sql($teachersql, ['contextcourse' => CONTEXT_COURSE]);
+    foreach ($teacherrecords as $t) {
+        $teachers[] = ['id' => (int)$t->id, 'name' => fullname($t)];
+    }
 }
 
-$show_teacher = get_config('local_smartcatalog', 'show_filter_teacher');
-$show_program = get_config('local_smartcatalog', 'show_filter_program');
-$show_course = get_config('local_smartcatalog', 'show_filter_course');
-
-$featured_courses_cfg = get_config('local_smartcatalog', 'featured_courses');
-$featured_ids = [];
-if (!empty($featured_courses_cfg)) {
-    $featured_ids = array_filter(array_map('intval', explode(',', $featured_courses_cfg)));
+$featuredcoursescfg = get_config('local_smartcatalog', 'featured_courses');
+$featuredids = [];
+if (!empty($featuredcoursescfg)) {
+    $featuredids = array_filter(array_map('intval', explode(',', $featuredcoursescfg)));
 }
-$featured_count = 0;
-if (!empty($featured_ids)) {
-    [$finsql, $finparams] = $DB->get_in_or_equal($featured_ids, SQL_PARAMS_NAMED, 'feat');
+$featuredcount = 0;
+if (!empty($featuredids)) {
+    [$finsql, $finparams] = $DB->get_in_or_equal($featuredids, SQL_PARAMS_NAMED, 'feat');
     $finparams['siteid'] = SITEID;
-    $featured_count = $DB->count_records_sql(
+    $featuredcount = $DB->count_records_sql(
         "SELECT COUNT(id) FROM {course} WHERE id <> :siteid AND visible = 1 AND id $finsql",
         $finparams
     );
 }
 
-$initial_display = get_config('local_smartcatalog', 'initial_display') ?: 'featured';
-$show_button_featured = get_config('local_smartcatalog', 'show_button_featured');
-$show_button_featured = $show_button_featured === false ? true : (bool)$show_button_featured;
+$initialdisplay = get_config('local_smartcatalog', 'initial_display') ?: 'featured';
+$showbuttonfeatured = get_config('local_smartcatalog', 'show_button_featured');
+$showbuttonfeatured = $showbuttonfeatured === false ? true : (bool)$showbuttonfeatured;
 
-$show_button_all = get_config('local_smartcatalog', 'show_button_all');
-$show_button_all = $show_button_all === false ? true : (bool)$show_button_all;
+$showbuttonall = get_config('local_smartcatalog', 'show_button_all');
+$showbuttonall = $showbuttonall === false ? true : (bool)$showbuttonall;
 
-// Fallback initial display if featured has no courses or featured button is disabled
-if ($initial_display === 'featured' && (!$show_button_featured || $featured_count === 0)) {
-    $initial_display = 'all';
+// Fallback initial display if featured has no courses or featured button is disabled.
+if ($initialdisplay === 'featured' && (!$showbuttonfeatured || $featuredcount === 0)) {
+    $initialdisplay = 'all';
 }
+
+$isauthenticated = isloggedin() && !isguestuser();
 
 $templatecontext = [
     'topcategories' => $topcategories,
     'allcoursescount' => $allcoursescount,
     'teachers' => $teachers,
     'customfield_filters' => [],
-    'show_filter_teacher' => $show_teacher === false ? true : (bool)$show_teacher,
-    'show_filter_program' => $show_program === false ? true : (bool)$show_program,
-    'show_filter_course'  => $show_course === false ? true : (bool)$show_course,
-    'show_button_featured' => $show_button_featured,
-    'show_button_all' => $show_button_all,
-    'initial_display' => $initial_display,
-    'featured_count' => $featured_count,
+    'show_filter_teacher' => $showteacherenabled,
+    'show_filter_program' => $showprogramenabled,
+    'show_filter_course' => $showcourseenabled,
+    'show_button_featured' => $showbuttonfeatured,
+    'show_button_all' => $showbuttonall,
+    'initial_display' => $initialdisplay,
+    'featured_count' => $featuredcount,
+    'isloggedin' => $isauthenticated ? 1 : 0,
+    'show_hide_enrolled' => $isauthenticated,
 ];
 
-// Fetch enabled custom fields for filtering using core API
+// Fetch enabled custom fields for filtering using core API.
 $selectedfields = get_config('local_smartcatalog', 'filter_customfields');
 if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
-    $selected_shortnames = explode(',', $selectedfields); // Moodle saves multiselect as comma-separated string
+    $selectedshortnames = explode(',', $selectedfields);
     try {
         $handler = \core_customfield\handler::get_handler('core_course', 'course');
         $categories = $handler->get_categories_with_fields();
@@ -152,9 +177,10 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
         foreach ($categories as $cat) {
             foreach ($cat->get_fields() as $field) {
                 $shortname = $field->get('shortname');
-                if (in_array($shortname, $selected_shortnames)) {
+                if (in_array($shortname, $selectedshortnames, true)) {
                     $type = $field->get('type');
                     $options = [];
+                    $optindex = 0;
 
                     if ($type === 'select' || $type === 'multivalue') {
                         $config = $field->get('configdata');
@@ -164,13 +190,17 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
                             foreach ($opts as $opt) {
                                 $opt = trim($opt);
                                 if ($opt !== '') {
-                                    $options[] = ['value' => htmlspecialchars($opt, ENT_QUOTES), 'label' => \local_smartcatalog\util::format_mlang_string($opt, $context)];
+                                    $options[] = [
+                                        'index' => $optindex++,
+                                        'value' => $opt,
+                                        'label' => \local_smartcatalog\util::format_mlang_string($opt, $context),
+                                    ];
                                 }
                             }
                         }
                     } else if ($type === 'checkbox') {
-                        $options[] = ['value' => '1', 'label' => get_string('yes')];
-                        $options[] = ['value' => '0', 'label' => get_string('no')];
+                        $options[] = ['index' => $optindex++, 'value' => '1', 'label' => get_string('yes')];
+                        $options[] = ['index' => $optindex++, 'value' => '0', 'label' => get_string('no')];
                     }
 
                     if (!empty($options)) {
@@ -184,12 +214,12 @@ if (!empty($selectedfields) && class_exists('\\core_customfield\\handler')) {
             }
         }
     } catch (\Throwable $e) {
-        // Suppress
+        debugging('SmartCatalog: Error reading custom field filters - ' . $e->getMessage(), DEBUG_DEVELOPER);
     }
 }
 
-$layout_mode = optional_param('mode', get_config('local_smartcatalog', 'layout_mode') ?: 'ecommerce', PARAM_ALPHA);
-$template = $layout_mode === 'wizard' ? 'local_smartcatalog/wizard' : 'local_smartcatalog/catalog';
+$layoutmode = optional_param('mode', get_config('local_smartcatalog', 'layout_mode') ?: 'ecommerce', PARAM_ALPHA);
+$template = $layoutmode === 'wizard' ? 'local_smartcatalog/wizard' : 'local_smartcatalog/catalog';
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template($template, $templatecontext);

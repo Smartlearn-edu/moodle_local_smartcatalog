@@ -14,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
+/**
+ * Admin settings for local_smartcatalog.
+ *
+ * @package    local_smartcatalog
+ * @copyright  2026 Mohammad Nabil <mohammad@smartlearn.education>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 defined('MOODLE_INTERNAL') || die();
 
 
@@ -75,7 +83,7 @@ if ($hassiteconfig) {
     ));
 
     if (empty($customfields)) {
-        $customfields = ['none' => 'No custom fields available'];
+        $customfields = ['none' => get_string('no_customfields_available', 'local_smartcatalog')];
     }
 
     $settings->add(new admin_setting_configmultiselect(
@@ -99,7 +107,7 @@ if ($hassiteconfig) {
         $courselist[$c->id] = \local_smartcatalog\util::format_mlang_string($c->fullname) . ' (' . $c->shortname . ')';
     }
     if (empty($courselist)) {
-        $courselist = ['none' => 'No courses available'];
+        $courselist = ['none' => get_string('no_courses_available', 'local_smartcatalog')];
     }
 
     $settings->add(new admin_setting_configmultiselect(

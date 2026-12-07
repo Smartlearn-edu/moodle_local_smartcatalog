@@ -1,18 +1,51 @@
-<div class="local-smartcatalog-wizard-container py-5" id="smartcatalog-wizard">
-    
-    <div id="sc-wizard-history" class="mb-4 text-left d-none container">
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_smartcatalog/wizard
+
+    Guided wizard catalog layout template.
+
+    Example context (json):
+    {
+        "isloggedin": 1,
+        "topcategories": [
+            {
+                "id": 1,
+                "name": "Science",
+                "imageurl": ""
+            }
+        ]
+    }
+}}
+<div class="local-smartcatalog-wizard-container py-5" id="smartcatalog-wizard" data-loggedin="{{isloggedin}}">
+
+    <div id="sc-wizard-history" class="mb-4 text-start d-none container">
         <div class="sc-wizard-topbar d-flex align-items-center flex-wrap gap-3">
             <button class="btn sc-wizard-back shadow-sm" type="button" aria-label="{{#str}}wizard_goback, local_smartcatalog{{/str}}">
-                <i class="fa fa-arrow-left me-2"></i> <span>{{#str}}wizard_goback, local_smartcatalog{{/str}}</span>
+                <i class="fa fa-arrow-left me-2" aria-hidden="true"></i> <span>{{#str}}wizard_goback, local_smartcatalog{{/str}}</span>
             </button>
-            <nav id="sc-wizard-breadcrumbs" class="sc-wizard-breadcrumb-nav d-inline-flex align-items-center flex-wrap gap-2" aria-label="breadcrumb"></nav>
+            <nav id="sc-wizard-breadcrumbs" class="sc-wizard-breadcrumb-nav d-inline-flex align-items-center flex-wrap gap-2" aria-label="{{#str}}wizard_breadcrumb_aria, local_smartcatalog{{/str}}"></nav>
         </div>
     </div>
 
     <div id="sc-wizard-dynamic-content" class="container text-center">
         <!-- Initial Top Categories -->
-        <h2 class="mb-5 font-weight-bold sc-wizard-title">{{#str}}wizard_choose_stage, local_smartcatalog{{/str}}</h2>
-        
+        <h2 class="mb-5 fw-bold sc-wizard-title">{{#str}}wizard_choose_stage, local_smartcatalog{{/str}}</h2>
+
         <div class="row justify-content-center sc-wizard-grid">
             {{#topcategories}}
             <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
@@ -25,7 +58,7 @@
                         {{/imageurl}}
                         {{^imageurl}}
                         <div class="sc-wizard-icon-wrap">
-                            <i class="fa fa-graduation-cap sc-wizard-cat-icon"></i>
+                            <i class="fa fa-graduation-cap sc-wizard-cat-icon" aria-hidden="true"></i>
                         </div>
                         {{/imageurl}}
                         <h5 class="mb-0 sc-wizard-cat-name">{{name}}</h5>
@@ -34,18 +67,18 @@
                     <div class="sc-hover-popup sc-cat-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">
                         <div class="sc-popup-header d-flex align-items-center justify-content-between mb-2">
                             <h6 class="sc-popup-title fw-bold mb-0 text-start text-truncate pe-2">
-                                <i class="fa fa-sitemap me-2 text-primary"></i>{{name}}
+                                <i class="fa fa-sitemap me-2 text-primary" aria-hidden="true"></i>{{name}}
                             </h6>
                             <span class="sc-cat-badge-count badge rounded-pill sc-popup-badge"></span>
                         </div>
                         <div class="sc-popup-tree-container text-start">
                             <div class="sc-tree-loading text-center py-4 text-muted">
-                                <i class="fa fa-circle-o-notch fa-spin me-2"></i><span>{{#str}}loading_structure, local_smartcatalog{{/str}}</span>
+                                <i class="fa fa-circle-o-notch fa-spin me-2" aria-hidden="true"></i><span>{{#str}}loading_structure, local_smartcatalog{{/str}}</span>
                             </div>
                         </div>
                         <div class="sc-popup-action text-center mt-3 pt-2 border-top">
                             <button type="button" class="btn btn-primary w-100 rounded-pill sc-popup-btn sc-explore-cat-btn" data-id="{{id}}" data-name="{{name}}">
-                                {{#str}}explore_category, local_smartcatalog{{/str}} <i class="fa fa-arrow-right ms-1"></i>
+                                {{#str}}explore_category, local_smartcatalog{{/str}} <i class="fa fa-arrow-right ms-1" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>

@@ -1,3 +1,43 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_smartcatalog/program_card
+
+    Program card item template for optional tool_muprog integration.
+
+    Example context (json):
+    {
+        "config": {
+            "wwwroot": "https://example.com"
+        },
+        "items": [
+            {
+                "id": 1,
+                "name": "Sample Program",
+                "description": "<p>Program overview</p>",
+                "imageurl": "https://example.com/program.jpg",
+                "itemscount": 4,
+                "isallocated": true,
+                "allocationcompleted": false,
+                "popupcontent": "<p>Program overview</p>"
+            }
+        ]
+    }
+}}
 {{#items}}
 <div class="col-xl-9 col-lg-10 col-md-11 mb-4">
     <div class="sc-course-card-wrapper sc-program-wrapper position-relative h-100">
@@ -5,35 +45,35 @@
             <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container">
                 <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img h-100 object-fit-cover">
             </a>
-            
+
             <div class="p-4 d-flex flex-column flex-grow-1">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark">
                         <h4 class="card-title fw-bold mb-1">{{name}}</h4>
                     </a>
                     {{#isallocated}}
-                        <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle me-1"></i> {{#str}} enrolled, local_smartcatalog {{/str}}</span>
+                        <span class="badge bg-success text-white px-3 py-2 rounded-pill shadow-sm"><i class="fa fa-check-circle me-1" aria-hidden="true"></i> {{#str}} enrolled, local_smartcatalog {{/str}}</span>
                     {{/isallocated}}
                 </div>
-                
+
                 <div class="d-flex align-items-center text-muted mb-3" style="font-size: 0.9rem;">
-                    <span class="me-3"><i class="fa fa-book me-1"></i> {{itemscount}} {{#str}} type_course, local_smartcatalog {{/str}}</span>
+                    <span class="me-3"><i class="fa fa-book me-1" aria-hidden="true"></i> {{itemscount}} {{#str}} type_course, local_smartcatalog {{/str}}</span>
                     {{#allocationcompleted}}
-                    <span class="text-success"><i class="fa fa-trophy me-1"></i> {{#str}} completed, local_smartcatalog {{/str}}</span>
+                    <span class="text-success"><i class="fa fa-trophy me-1" aria-hidden="true"></i> {{#str}} completed, local_smartcatalog {{/str}}</span>
                     {{/allocationcompleted}}
                 </div>
-                
+
                 <div class="card-text text-muted mb-4 sc-desc-container flex-grow-1" style="height: auto; max-height: 80px;">
                     {{{description}}}
                 </div>
-                
+
                 <div class="mt-auto pt-3 border-top d-flex justify-content-end">
                     <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-outline-primary rounded-pill sc-view-btn px-5">{{#str}} view_program, local_smartcatalog {{/str}}</a>
                 </div>
             </div>
         </div>
 
-        {{! ── Hover popup with quick details ── }}
+        {{! Hover popup with quick details }}
         <div class="sc-hover-popup rounded-3" style="width: 380px;">
             <div class="sc-popup-header">
                 <h6 class="sc-popup-title fw-bold mb-1">{{name}}</h6>
@@ -42,18 +82,18 @@
 
             <div class="sc-popup-meta">
                 <div class="sc-popup-meta-item">
-                    <i class="fa fa-book"></i>
+                    <i class="fa fa-book" aria-hidden="true"></i>
                     <span>{{itemscount}} {{#str}} courses_included, local_smartcatalog {{/str}}</span>
                 </div>
             </div>
 
             <div class="sc-popup-desc" style="max-height: 180px;">
-                <p class="text-muted mb-0 sc-popup-desc-text">{{{popupcontent}}}</p>
+                <div class="text-muted mb-0 sc-popup-desc-text">{{{popupcontent}}}</div>
             </div>
 
             <div class="sc-popup-action text-center mt-3">
                 <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="btn btn-primary w-100 rounded-pill sc-popup-btn">
-                    <i class="fa fa-eye me-1"></i> {{#str}} view_program, local_smartcatalog {{/str}}
+                    <i class="fa fa-eye me-1" aria-hidden="true"></i> {{#str}} view_program, local_smartcatalog {{/str}}
                 </a>
             </div>
         </div>
