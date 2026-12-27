@@ -237,4 +237,60 @@ final class external_test extends externallib_advanced_testcase {
         $this->assertCount(2, $sortres['items']);
         $this->assertSame((int)$t2->id, $sortres['items'][0]['id']);
     }
+
+    /**
+     * Test get_items('course') returns formatted price for paid enrolments and standard enrolment icons.
+     */
+    public function test_get_items_course_price_and_enrol_icons(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $cat = $this->getDataGenerator()->create_category(['visible' => 1]);
+        $paidcourse = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+        $freecourse = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+
+        // Ensure self enrolment is enabled on paidcourse and assign a paid cost + currency.
+        $selfenrol = $DB->get_record('enrol', ['courseid' => $paidcourse->id, 'enrol' => 'self']);
+        if ($selfenrol) {
+            $selfenrol->status = ENROL_INSTANCE_ENABLED;
+            $selfenrol->cost = '49.99';
+            $selfenrol->currency = 'USD';
+            $DB->update_record('enrol', $selfenrol);
+        } else {
+            $DB->insert_record('enrol', (object)[
+                'enrol' => 'self',
+                'status' => ENROL_INSTANCE_ENABLED,
+                'courseid' => $paidcourse->id,
+                'sortorder' => 1,
+                'cost' => '49.99',
+                'currency' => 'USD',
+                'timecreated' => time(),
+                'timemodified' => time(),
+            ]);
+        }
+
+        // Disable all instances on freecourse so it has neither price nor icons.
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_DISABLED, ['courseid' => $freecourse->id]);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $result = external::get_items('course', 0);
+        $result = external_api::clean_returnvalue(external::get_items_returns(), $result);
+
+        $byid = [];
+        foreach ($result['items'] as $item) {
+            $byid[(int)$item['id']] = $item;
+        }
+
+        $this->assertTrue($byid[(int)$paidcourse->id]['hasprice']);
+        $this->assertStringContainsString('49.99', $byid[(int)$paidcourse->id]['price']);
+        $this->assertTrue($byid[(int)$paidcourse->id]['hasenrolicons']);
+        $this->assertNotEmpty($byid[(int)$paidcourse->id]['enrolicons']);
+
+        $this->assertFalse($byid[(int)$freecourse->id]['hasprice']);
+        $this->assertSame('', $byid[(int)$freecourse->id]['price']);
+        $this->assertFalse($byid[(int)$freecourse->id]['hasenrolicons']);
+        $this->assertEmpty($byid[(int)$freecourse->id]['enrolicons']);
+    }
 }

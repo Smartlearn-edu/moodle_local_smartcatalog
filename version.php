@@ -24,7 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122700; // The current plugin version (Date: YYYYMMDDXX).
+$plugin->version   = 2026122701; // The current plugin version (Date: YYYYMMDDXX).
 $plugin->requires  = 2023042400; // Requires this Moodle version (4.2 or later).
 $plugin->supported = [402, 502];
 $plugin->component = 'local_smartcatalog'; // Full name of the plugin.

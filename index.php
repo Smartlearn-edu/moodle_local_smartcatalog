@@ -125,6 +125,11 @@ if ($initialdisplay === 'featured' && (!$showbuttonfeatured || $featuredcount ==
 
 $isauthenticated = isloggedin() && !isguestuser();
 
+$imagefit = get_config('local_smartcatalog', 'image_fit') ?: 'cover';
+if (!in_array($imagefit, ['cover', 'contain'], true)) {
+    $imagefit = 'cover';
+}
+
 $templatecontext = [
     'topcategories' => $topcategories,
     'allcoursescount' => $allcoursescount,
@@ -139,6 +144,7 @@ $templatecontext = [
     'featured_count' => $featuredcount,
     'isloggedin' => $isauthenticated ? 1 : 0,
     'show_hide_enrolled' => $isauthenticated,
+    'image_fit' => $imagefit,
 ];
 
 // Fetch enabled custom fields for filtering using core API.

@@ -344,6 +344,8 @@ class external extends external_api {
                 $activitycounts = [];
                 $customfieldsbycourse = [];
                 $teachersbycourse = [];
+                $courseprices = [];
+                $courseenrolicons = [];
 
                 if (!empty($courseids)) {
                     [$courseinsql, $courseinparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cid');
@@ -451,6 +453,76 @@ class external extends external_api {
                                 'imageurl' => $upic->get_url($PAGE)->out(false),
                             ];
                         }
+                    }
+
+                    // 6. Bulk-fetch enabled enrolment instances for course pricing and standard enrolment icons (1 query).
+                    require_once($CFG->libdir . '/enrollib.php');
+                    $enrolrecords = $DB->get_records_select(
+                        'enrol',
+                        "courseid $courseinsql AND status = :enrolstatus",
+                        array_merge($courseinparams, ['enrolstatus' => ENROL_INSTANCE_ENABLED]),
+                        'courseid ASC, sortorder ASC'
+                    );
+                    $enrolinstancesbycourse = [];
+                    foreach ($enrolrecords as $inst) {
+                        $enrolinstancesbycourse[(int)$inst->courseid][] = $inst;
+                    }
+                    $enabledplugins = enrol_get_plugins(true);
+                    $now = time();
+                    foreach ($enrolinstancesbycourse as $cid => $instances) {
+                        $byplugin = [];
+                        foreach ($instances as $inst) {
+                            $byplugin[$inst->enrol][] = $inst;
+                            if (!isset($courseprices[$cid])) {
+                                $cost = $inst->cost ?? '';
+                                $expired = !empty($inst->enrolenddate) && (int)$inst->enrolenddate < $now;
+                                if (!$expired && $cost !== '' && is_numeric($cost) && (float)$cost > 0) {
+                                    $currency = trim((string)($inst->currency ?? ''));
+                                    if ($currency === '') {
+                                        $currency = trim((string)get_config('enrol_' . $inst->enrol, 'currency'));
+                                    }
+                                    $formattedprice = '';
+                                    if ($currency !== '' && class_exists('\\core_payment\\helper')) {
+                                        try {
+                                            $formattedprice = \core_payment\helper::get_cost_as_string((float)$cost, $currency);
+                                        } catch (\Throwable $pe) {
+                                            $formattedprice = '';
+                                        }
+                                    }
+                                    if ($formattedprice === '') {
+                                        $formattedprice = number_format((float)$cost, 2) . ($currency !== '' ? ' ' . $currency : '');
+                                    }
+                                    $courseprices[$cid] = util::clean_utf8($formattedprice);
+                                }
+                            }
+                        }
+                        $icons = [];
+                        foreach ($enabledplugins as $pluginname => $plugin) {
+                            if (empty($byplugin[$pluginname])) {
+                                continue;
+                            }
+                            try {
+                                $pixicons = $plugin->get_info_icons($byplugin[$pluginname]);
+                                if (!empty($pixicons) && is_array($pixicons)) {
+                                    foreach ($pixicons as $pixicon) {
+                                        $title = '';
+                                        if ($pixicon instanceof \pix_icon) {
+                                            $title = (string)($pixicon->attributes['title'] ?? $pixicon->attributes['alt'] ?? '');
+                                        }
+                                        $icons[] = [
+                                            'html' => util::clean_utf8($OUTPUT->render($pixicon)),
+                                            'title' => util::clean_utf8($title),
+                                        ];
+                                    }
+                                }
+                            } catch (\Throwable $ie) {
+                                debugging(
+                                    'SmartCatalog: Error rendering enrol icon for ' . $pluginname . ' - ' . $ie->getMessage(),
+                                    DEBUG_DEVELOPER
+                                );
+                            }
+                        }
+                        $courseenrolicons[$cid] = $icons;
                     }
                 }
 
@@ -688,6 +760,10 @@ class external extends external_api {
                             'skillitems' => $skillitems,
                             'popupcontent' => $popupcontent,
                             'teachers' => $teachersbycourse[$course->id] ?? [],
+                            'price' => $courseprices[$course->id] ?? '',
+                            'hasprice' => !empty($courseprices[$course->id]),
+                            'enrolicons' => $courseenrolicons[$course->id] ?? [],
+                            'hasenrolicons' => !empty($courseenrolicons[$course->id]),
                         ];
                     } catch (\Throwable $courseerr) {
                         debugging(
@@ -713,6 +789,10 @@ class external extends external_api {
                                 'skillitems' => [],
                                 'popupcontent' => $fallbackdesc,
                                 'teachers' => [],
+                                'price' => '',
+                                'hasprice' => false,
+                                'enrolicons' => [],
+                                'hasenrolicons' => false,
                             ];
                         }
                     }
@@ -906,6 +986,9 @@ class external extends external_api {
                 if (!empty($it['teachers']) && is_array($it['teachers'])) {
                     $it['teachers'] = array_values($it['teachers']);
                 }
+                if (!empty($it['enrolicons']) && is_array($it['enrolicons'])) {
+                    $it['enrolicons'] = array_values($it['enrolicons']);
+                }
             }
             unset($it);
 
@@ -976,6 +1059,17 @@ class external extends external_api {
                         'Course teachers',
                         \VALUE_OPTIONAL
                     ),
+                    'price' => new external_value(\PARAM_RAW, 'Formatted course price if paid', \VALUE_OPTIONAL),
+                    'hasprice' => new external_value(\PARAM_BOOL, 'Whether the course has a price', \VALUE_OPTIONAL),
+                    'enrolicons' => new external_multiple_structure(
+                        new external_single_structure([
+                            'html' => new external_value(\PARAM_RAW, 'Rendered enrolment icon HTML'),
+                            'title' => new external_value(\PARAM_RAW, 'Enrolment icon tooltip'),
+                        ]),
+                        'Course enrolment method icons',
+                        \VALUE_OPTIONAL
+                    ),
+                    'hasenrolicons' => new external_value(\PARAM_BOOL, 'Whether the course has enrolment icons', \VALUE_OPTIONAL),
                 ])
             ),
             'totalcount' => new external_value(\PARAM_INT, 'Total matching items', \VALUE_OPTIONAL),

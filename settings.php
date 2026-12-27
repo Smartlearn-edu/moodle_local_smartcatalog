@@ -60,6 +60,18 @@ if ($hassiteconfig) {
             ]
         ));
 
+        // Course & Category Image Fit.
+        $settings->add(new admin_setting_configselect(
+            'local_smartcatalog/image_fit',
+            get_string('image_fit', 'local_smartcatalog'),
+            get_string('image_fit_desc', 'local_smartcatalog'),
+            'cover',
+            [
+                'cover' => get_string('image_fit_crop', 'local_smartcatalog'),
+                'contain' => get_string('image_fit_resize', 'local_smartcatalog'),
+            ]
+        ));
+
         $settings->add(new admin_setting_heading('local_smartcatalog/filters_heading', get_string('settings_filters_heading', 'local_smartcatalog'), ''));
 
         $settings->add(new admin_setting_configcheckbox(
