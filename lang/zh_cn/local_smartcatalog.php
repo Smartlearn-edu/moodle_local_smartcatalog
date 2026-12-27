@@ -124,4 +124,5 @@ $string['loading_more'] = '加载中...';
 $string['clear_filters'] = '清除所有筛选';
 $string['active_filters'] = '已选筛选条件';
 $string['remove_filter'] = '移除筛选条件：{$a}';
+$string['enrolment_options'] = '选课方式';
 $string['privacy:metadata'] = 'Smart Catalog 插件不存储任何个人用户数据。';

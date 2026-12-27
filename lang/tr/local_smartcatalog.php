@@ -124,4 +124,5 @@ $string['loading_more'] = 'Yükleniyor...';
 $string['clear_filters'] = 'Tüm filtreleri temizle';
 $string['active_filters'] = 'Etkin filtreler';
 $string['remove_filter'] = 'Filtreyi kaldır: {$a}';
+$string['enrolment_options'] = 'Kayıt seçenekleri';
 $string['privacy:metadata'] = 'Smart Catalog eklentisi hiçbir kişisel kullanıcı verisi saklamaz.';

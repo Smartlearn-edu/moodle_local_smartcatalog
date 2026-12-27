@@ -124,4 +124,5 @@ $string['loading_more'] = 'Ładowanie...';
 $string['clear_filters'] = 'Wyczyść wszystkie filtry';
 $string['active_filters'] = 'Aktywne filtry';
 $string['remove_filter'] = 'Usuń filtr: {$a}';
+$string['enrolment_options'] = 'Opcje zapisów';
 $string['privacy:metadata'] = 'Wtyczka Smart Catalog nie przechowuje żadnych danych osobowych użytkowników.';

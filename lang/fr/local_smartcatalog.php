@@ -124,4 +124,5 @@ $string['loading_more'] = 'Chargement...';
 $string['clear_filters'] = 'Effacer tous les filtres';
 $string['active_filters'] = 'Filtres actifs';
 $string['remove_filter'] = 'Supprimer le filtre : {$a}';
+$string['enrolment_options'] = 'Méthodes d\'inscription';
 $string['privacy:metadata'] = 'Le plugin Smart Catalog ne stocke aucune donnée personnelle utilisateur.';

@@ -124,4 +124,5 @@ $string['loading_more'] = 'Laden...';
 $string['clear_filters'] = 'Alle filters wissen';
 $string['active_filters'] = 'Actieve filters';
 $string['remove_filter'] = 'Filter verwijderen: {$a}';
+$string['enrolment_options'] = 'Aanmeldingsopties';
 $string['privacy:metadata'] = 'De Smart Catalog-plug-in slaat geen persoonlijke gebruikersgegevens op.';

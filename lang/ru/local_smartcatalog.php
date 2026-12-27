@@ -124,4 +124,5 @@ $string['loading_more'] = 'Загрузка...';
 $string['clear_filters'] = 'Сбросить все фильтры';
 $string['active_filters'] = 'Активные фильтры';
 $string['remove_filter'] = 'Удалить фильтр: {$a}';
+$string['enrolment_options'] = 'Способы записи';
 $string['privacy:metadata'] = 'Плагин Smart Catalog не хранит никаких персональных данных пользователей.';

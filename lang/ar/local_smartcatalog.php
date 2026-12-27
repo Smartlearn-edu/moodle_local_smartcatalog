@@ -124,4 +124,5 @@ $string['loading_more'] = 'جاري التحميل...';
 $string['clear_filters'] = 'مسح جميع المرشحات';
 $string['active_filters'] = 'المرشحات النشطة';
 $string['remove_filter'] = 'إزالة المرشح: {$a}';
+$string['enrolment_options'] = 'خيارات التسجيل';
 $string['privacy:metadata'] = 'لا يقوم مكون الدليل الذكي بتخزين أي بيانات شخصية للمستخدمين.';

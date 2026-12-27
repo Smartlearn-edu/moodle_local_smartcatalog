@@ -647,6 +647,8 @@ html[data-bs-theme="dark"] .local-smartcatalog-container .sc-subcategory-row,
     width: 100%;
     overflow: hidden;
     position: relative;
+    border-top-left-radius: var(--sc-radius);
+    border-top-right-radius: var(--sc-radius);
     background-color: rgba(0, 0, 0, 0.04);
 }
 
@@ -764,6 +766,126 @@ body.smartlearn-dark .sc-card-cat-eyebrow,
 body.dark-mode .sc-card-cat-eyebrow {
     background: color-mix(in srgb, var(--sc-primary) 24%, transparent);
     color: var(--sc-text);
+}
+
+.sc-card-header-row {
+    min-height: 32px;
+}
+
+.sc-card-enrol-bar {
+    flex-shrink: 0;
+}
+
+.sc-price-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.25;
+    background: var(--sc-primary);
+    color: var(--sc-btn-text, #ffffff);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--sc-primary) 30%, transparent);
+    cursor: default;
+}
+
+.sc-enrol-icon-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--sc-primary) 10%, var(--sc-card-bg));
+    color: var(--sc-primary);
+    border: 1.5px solid color-mix(in srgb, var(--sc-primary) 40%, var(--sc-card-border));
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    cursor: pointer;
+}
+
+.sc-enrol-icon-item:hover,
+.sc-enrol-icon-item:focus-visible {
+    transform: translateY(-1px);
+    border-color: var(--sc-primary);
+    background: color-mix(in srgb, var(--sc-primary) 18%, var(--sc-card-bg));
+}
+
+.sc-enrol-icon-item .icon,
+.sc-enrol-icon-item i,
+.sc-enrol-icon-item img {
+    margin: 0 !important;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+html[data-smartlearn-mode="dark"] .sc-enrol-icon-item,
+html[data-bs-theme="dark"] .sc-enrol-icon-item,
+[data-bs-theme="dark"] .sc-enrol-icon-item,
+body.smartlearn-dark .sc-enrol-icon-item,
+body.dark-mode .sc-enrol-icon-item {
+    background: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+.sc-price-pill[data-sc-tooltip]::after,
+.sc-enrol-icon-item[data-sc-tooltip]::after {
+    content: attr(data-sc-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    inset-inline-end: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.3;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(2px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+html[data-smartlearn-mode="dark"] .sc-price-pill[data-sc-tooltip]::after,
+html[data-bs-theme="dark"] .sc-price-pill[data-sc-tooltip]::after,
+[data-bs-theme="dark"] .sc-price-pill[data-sc-tooltip]::after,
+body.smartlearn-dark .sc-price-pill[data-sc-tooltip]::after,
+body.dark-mode .sc-price-pill[data-sc-tooltip]::after,
+html[data-smartlearn-mode="dark"] .sc-enrol-icon-item[data-sc-tooltip]::after,
+html[data-bs-theme="dark"] .sc-enrol-icon-item[data-sc-tooltip]::after,
+[data-bs-theme="dark"] .sc-enrol-icon-item[data-sc-tooltip]::after,
+body.smartlearn-dark .sc-enrol-icon-item[data-sc-tooltip]::after,
+body.dark-mode .sc-enrol-icon-item[data-sc-tooltip]::after {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.sc-price-pill[data-sc-tooltip]:hover::after,
+.sc-price-pill[data-sc-tooltip]:focus-visible::after,
+.sc-enrol-icon-item[data-sc-tooltip]:hover::after,
+.sc-enrol-icon-item[data-sc-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-2px);
+}
+
+.sc-popup-price {
+    color: var(--sc-primary) !important;
+    font-weight: 700;
 }
 
 .sc-card-meta {

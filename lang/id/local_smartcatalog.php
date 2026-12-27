@@ -124,4 +124,5 @@ $string['loading_more'] = 'Memuat...';
 $string['clear_filters'] = 'Hapus semua filter';
 $string['active_filters'] = 'Filter aktif';
 $string['remove_filter'] = 'Hapus filter: {$a}';
+$string['enrolment_options'] = 'Opsi pendaftaran';
 $string['privacy:metadata'] = 'Plugin Smart Catalog tidak menyimpan data pribadi pengguna apa pun.';

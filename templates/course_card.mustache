@@ -38,7 +38,12 @@
                 "hasskills": false,
                 "skillitems": [],
                 "popupcontent": "<p>Course summary</p>",
-                "teachers": []
+                "teachers": [],
+                "price": "25 $",
+                "pricetitle": "Enrolment on payment",
+                "hasprice": true,
+                "enrolicons": [],
+                "hasenrolicons": false
             }
         ]
     }
@@ -46,7 +51,7 @@
 {{#items}}
 <div class="col-md-6 col-lg-4 mb-4 sc-catalog-col">
     <div class="sc-course-card-wrapper position-relative h-100">
-        <div class="card h-100 sc-course-card border-0 rounded-3 overflow-hidden position-relative d-flex flex-column">
+        <div class="card h-100 sc-course-card border-0 rounded-3 position-relative d-flex flex-column">
             <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none sc-card-link d-block sc-card-img-container" tabindex="-1">
                 {{#isfallback}}
                 <div class="sc-card-fallback-wrap">
@@ -59,9 +64,21 @@
             </a>
 
             <div class="sc-card-body d-flex flex-column flex-grow-1 p-3">
-                {{#categoryname}}
-                <span class="sc-card-cat-eyebrow">{{categoryname}}</span>
-                {{/categoryname}}
+                <div class="sc-card-header-row d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    {{#categoryname}}
+                    <span class="sc-card-cat-eyebrow mb-0">{{categoryname}}</span>
+                    {{/categoryname}}
+                    <div class="sc-card-enrol-bar d-flex align-items-center gap-2 ms-auto" aria-label="{{#str}} enrolment_options, local_smartcatalog {{/str}}">
+                        {{#hasprice}}
+                        <span class="sc-price-pill" {{#pricetitle}}data-sc-tooltip="{{pricetitle}}" aria-label="{{pricetitle}}: {{price}}"{{/pricetitle}} tabindex="0">{{price}}</span>
+                        {{/hasprice}}
+                        {{#hasenrolicons}}
+                        {{#enrolicons}}
+                        <span class="sc-enrol-icon-item" data-sc-tooltip="{{title}}" aria-label="{{title}}" tabindex="0">{{{html}}}</span>
+                        {{/enrolicons}}
+                        {{/hasenrolicons}}
+                    </div>
+                </div>
 
                 <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none sc-card-link">
                     <h5 class="card-title fw-bold mb-2 sc-title-clamp">{{name}}</h5>
@@ -136,6 +153,12 @@
                     <span>{{#activitylabel}}{{activitylabel}}{{/activitylabel}}{{^activitylabel}}{{activitycount}} {{#str}} activities, local_smartcatalog {{/str}}{{/activitylabel}}</span>
                 </div>
                 {{/activitycount}}
+                {{#hasprice}}
+                <div class="sc-popup-meta-item sc-popup-price">
+                    <i class="fa fa-tag" aria-hidden="true"></i>
+                    <span>{{price}}</span>
+                </div>
+                {{/hasprice}}
             </div>
 
             {{#hasskills}}

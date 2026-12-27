@@ -124,4 +124,5 @@ $string['loading_more'] = '불러오는 중...';
 $string['clear_filters'] = '모든 필터 지우기';
 $string['active_filters'] = '적용된 필터';
 $string['remove_filter'] = '필터 제거: {$a}';
+$string['enrolment_options'] = '등록 옵션';
 $string['privacy:metadata'] = 'Smart Catalog 플러그인은 어떠한 개인 사용자 데이터도 저장하지 않습니다.';

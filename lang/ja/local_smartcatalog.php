@@ -124,4 +124,5 @@ $string['loading_more'] = '読み込み中...';
 $string['clear_filters'] = 'すべてのフィルターをクリア';
 $string['active_filters'] = '適用中のフィルター';
 $string['remove_filter'] = 'フィルターを削除: {$a}';
+$string['enrolment_options'] = '登録方法';
 $string['privacy:metadata'] = 'Smart Catalog プラグインはユーザーの個人データを一切保存しません。';

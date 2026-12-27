@@ -237,4 +237,94 @@ final class external_test extends externallib_advanced_testcase {
         $this->assertCount(2, $sortres['items']);
         $this->assertSame((int)$t2->id, $sortres['items'][0]['id']);
     }
+
+    /**
+     * Test get_items('course') returns formatted price, deduplicates paid plugin icon, and includes other icons.
+     */
+    public function test_get_items_course_price_and_enrol_icons(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $cat = $this->getDataGenerator()->create_category(['visible' => 1]);
+        $paidcourse = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+        $selfpaidcourse = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+        $freecourse = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+
+        // Course 1: paid fee instance (25.00 USD -> "25 $") plus enabled self enrolment icon.
+        $DB->insert_record('enrol', (object)[
+            'enrol' => 'fee',
+            'status' => ENROL_INSTANCE_ENABLED,
+            'courseid' => $paidcourse->id,
+            'sortorder' => 1,
+            'cost' => '25.00',
+            'currency' => 'USD',
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+        $self1 = $DB->get_record('enrol', ['courseid' => $paidcourse->id, 'enrol' => 'self']);
+        if ($self1) {
+            $self1->status = ENROL_INSTANCE_ENABLED;
+            $DB->update_record('enrol', $self1);
+        } else {
+            $DB->insert_record('enrol', (object)[
+                'enrol' => 'self',
+                'status' => ENROL_INSTANCE_ENABLED,
+                'courseid' => $paidcourse->id,
+                'sortorder' => 2,
+                'timecreated' => time(),
+                'timemodified' => time(),
+            ]);
+        }
+
+        // Course 2: only self enrolment enabled and paid -> price shown, self icon deduplicated.
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_DISABLED, ['courseid' => $selfpaidcourse->id]);
+        $self2 = $DB->get_record('enrol', ['courseid' => $selfpaidcourse->id, 'enrol' => 'self']);
+        if ($self2) {
+            $self2->status = ENROL_INSTANCE_ENABLED;
+            $self2->cost = '25.00';
+            $self2->currency = 'USD';
+            $DB->update_record('enrol', $self2);
+        } else {
+            $DB->insert_record('enrol', (object)[
+                'enrol' => 'self',
+                'status' => ENROL_INSTANCE_ENABLED,
+                'courseid' => $selfpaidcourse->id,
+                'sortorder' => 1,
+                'cost' => '25.00',
+                'currency' => 'USD',
+                'timecreated' => time(),
+                'timemodified' => time(),
+            ]);
+        }
+
+        // Course 3: all enrolment instances disabled -> neither price nor icons.
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_DISABLED, ['courseid' => $freecourse->id]);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $result = external::get_items('course', 0);
+        $result = external_api::clean_returnvalue(external::get_items_returns(), $result);
+
+        $byid = [];
+        foreach ($result['items'] as $item) {
+            $byid[(int)$item['id']] = $item;
+        }
+
+        $this->assertTrue($byid[(int)$paidcourse->id]['hasprice']);
+        $this->assertSame('25 $', $byid[(int)$paidcourse->id]['price']);
+        $this->assertTrue($byid[(int)$paidcourse->id]['hasenrolicons']);
+        $this->assertNotEmpty($byid[(int)$paidcourse->id]['enrolicons'][0]['html']);
+        $this->assertNotEmpty($byid[(int)$paidcourse->id]['enrolicons'][0]['title']);
+
+        $this->assertTrue($byid[(int)$selfpaidcourse->id]['hasprice']);
+        $this->assertSame('25 $', $byid[(int)$selfpaidcourse->id]['price']);
+        $this->assertFalse($byid[(int)$selfpaidcourse->id]['hasenrolicons']);
+        $this->assertEmpty($byid[(int)$selfpaidcourse->id]['enrolicons']);
+
+        $this->assertFalse($byid[(int)$freecourse->id]['hasprice']);
+        $this->assertSame('', $byid[(int)$freecourse->id]['price']);
+        $this->assertFalse($byid[(int)$freecourse->id]['hasenrolicons']);
+        $this->assertEmpty($byid[(int)$freecourse->id]['enrolicons']);
+    }
 }
