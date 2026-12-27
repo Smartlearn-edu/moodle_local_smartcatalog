@@ -623,6 +623,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
         }
         $('.sc-cf-checkbox').prop('checked', false);
 
+        subcatRequestSeq++;
         removeDeeper(0);
         var $allBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="0"]');
         var $firstBtn = $('.sc-category-level-0 .sc-cat-btn').first();
@@ -811,9 +812,13 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 if (depth === 0) {
                     if (!isFeatured && catId > 0) {
                         loadSubcategories(catId, catName, 1);
+                    } else {
+                        subcatRequestSeq++;
                     }
                 } else if (!isAll && catId > 0) {
                     loadSubcategories(catId, catName, depth + 1);
+                } else {
+                    subcatRequestSeq++;
                 }
 
                 if (currentType === 'course') {
@@ -861,6 +866,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                         return $(this).data('field') === field && String($(this).val()) === val;
                     }).prop('checked', false);
                 } else if (kind === 'category') {
+                    subcatRequestSeq++;
                     removeDeeper(0);
                     var $allBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="0"]');
                     $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
