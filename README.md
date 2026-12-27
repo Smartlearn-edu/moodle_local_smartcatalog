@@ -12,6 +12,7 @@ A modern, high-performance, responsive course catalog plugin for Moodle. It repl
   - **E-Commerce Storefront Mode:** Modern card grid with instant search bar, sorting (Newest, Popular, A-Z, Z-A), hide enrolled courses option, sidebar filters, Load More pagination, live results count, removable active filter chips with Clear All, and skeleton loading placeholders.
   - **Guided Wizard Mode:** Step-by-step interactive stage navigator tailored for schools, K-12, or structured multi-level curricula, with hover category tree previews.
 - **Adaptive Light & Dark Mode UI:** Automatically integrates with Moodle Boost/theme light and dark color schemes with responsive mobile layouts.
+- **Course Pricing & Enrolment Method Icons:** Displays clear price pills (e.g., `25 $`) for paid enrolment methods (`enrol_fee`, `enrol_paypal`, `enrol_wallet`, etc.) and renders crisp enrolment method icons with instant hover tooltips for Self enrolment, Guest access, Trophy enrolment, and other interactive enrolment plugins.
 - **Rich Course Hover Cards:** Instant preview popup displaying course summary, enrolled students count, activity count, last updated date, and learning objectives ("What you'll learn").
 - **Smart Course Custom Fields Integration:**
   - Auto-extracts learning skills and objectives from custom fields matching `skill`, `learn`, or `objective` in their shortname.
@@ -26,7 +27,7 @@ A modern, high-performance, responsive course catalog plugin for Moodle. It repl
 
 ## Requirements
 
-- **Moodle:** 4.2 or later (supported on Moodle 4.2, 4.3, 4.4, 4.5 LTS, and 5.x)
+- **Moodle:** 4.2 or later (supported on Moodle 4.2–4.5 LTS and 5.0–5.2)
 - **PHP:** 8.1 or later
 - **Browser:** Any modern standards-compliant browser (Chrome, Firefox, Safari, Edge)
 
