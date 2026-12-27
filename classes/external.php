@@ -146,6 +146,7 @@ class external extends external_api {
 
         try {
             $context = self::validate_catalog_access();
+            require_once($CFG->libdir . '/filelib.php');
             $items = [];
 
             if ($params['type'] === 'course') {
@@ -843,7 +844,7 @@ class external extends external_api {
 
                         $summaryhtml = '';
                         if (!empty($course->summary)) {
-                            $rewrittensummary = file_rewrite_pluginfile_urls(
+                            $rewrittensummary = \file_rewrite_pluginfile_urls(
                                 $course->summary,
                                 'pluginfile.php',
                                 $coursecontext->id,
@@ -1086,7 +1087,7 @@ class external extends external_api {
 
                     $desc = '';
                     if (!empty($user->description)) {
-                        $rewrittendesc = file_rewrite_pluginfile_urls(
+                        $rewrittendesc = \file_rewrite_pluginfile_urls(
                             $user->description,
                             'pluginfile.php',
                             $usercontext->id,
@@ -1099,8 +1100,8 @@ class external extends external_api {
 
                     $items[] = [
                         'id' => (int)$user->id,
-                        'name' => \fullname($user),
-                        'description' => $desc,
+                        'name' => util::clean_utf8(\fullname($user)),
+                        'description' => util::clean_utf8($desc),
                         'imageurl' => $imageurl,
                     ];
                 }
