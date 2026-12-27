@@ -844,7 +844,7 @@ body.dark-mode .sc-card-cat-eyebrow {
 }
 
 .sc-program-img-container {
-    width: 280px;
+    width: 280px; 
     height: 100%;
     min-height: 200px;
     flex-shrink: 0;
