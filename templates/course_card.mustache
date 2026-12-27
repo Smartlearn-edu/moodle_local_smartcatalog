@@ -38,11 +38,7 @@
                 "hasskills": false,
                 "skillitems": [],
                 "popupcontent": "<p>Course summary</p>",
-                "teachers": [],
-                "price": "$49.99",
-                "hasprice": true,
-                "enrolicons": [],
-                "hasenrolicons": false
+                "teachers": []
             }
         ]
     }
@@ -51,25 +47,16 @@
 <div class="col-md-6 col-lg-4 mb-4 sc-catalog-col">
     <div class="sc-course-card-wrapper position-relative h-100">
         <div class="card h-100 sc-course-card border-0 rounded-3 overflow-hidden position-relative d-flex flex-column">
-            <div class="sc-card-img-container position-relative">
-                <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none sc-card-link d-block w-100 h-100" tabindex="-1">
-                    {{#isfallback}}
-                    <div class="sc-card-fallback-wrap">
-                        <i class="fa fa-graduation-cap sc-card-fallback-icon" aria-hidden="true"></i>
-                    </div>
-                    {{/isfallback}}
-                    {{^isfallback}}
-                    <img src="{{imageurl}}" alt="{{name}}" loading="lazy" decoding="async" class="sc-card-img">
-                    {{/isfallback}}
-                </a>
-                {{#hasenrolicons}}
-                <div class="sc-enrol-icons" aria-label="{{#str}} enrolment_options, local_smartcatalog {{/str}}">
-                    {{#enrolicons}}
-                    <span class="sc-enrol-icon-badge" title="{{title}}">{{{html}}}</span>
-                    {{/enrolicons}}
+            <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="text-decoration-none sc-card-link d-block sc-card-img-container" tabindex="-1">
+                {{#isfallback}}
+                <div class="sc-card-fallback-wrap">
+                    <i class="fa fa-graduation-cap sc-card-fallback-icon" aria-hidden="true"></i>
                 </div>
-                {{/hasenrolicons}}
-            </div>
+                {{/isfallback}}
+                {{^isfallback}}
+                <img src="{{imageurl}}" alt="{{name}}" loading="lazy" decoding="async" class="sc-card-img">
+                {{/isfallback}}
+            </a>
 
             <div class="sc-card-body d-flex flex-column flex-grow-1 p-3">
                 {{#categoryname}}
@@ -116,12 +103,7 @@
                     </div>
                     {{/teachers.0}}
 
-                    <div class="sc-card-action-row d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3">
-                        {{#hasprice}}
-                        <span class="sc-price-badge">{{price}}</span>
-                        {{/hasprice}}
-                        <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-sm btn-outline-primary rounded-pill sc-view-btn px-3">{{#str}} view_course, local_smartcatalog {{/str}}</a>
-                    </div>
+                    <a href="{{config.wwwroot}}/enrol/index.php?id={{id}}" class="btn btn-outline-primary w-100 rounded-pill sc-view-btn mt-3">{{#str}} view_course, local_smartcatalog {{/str}}</a>
                 </div>
             </div>
         </div>
@@ -154,12 +136,6 @@
                     <span>{{#activitylabel}}{{activitylabel}}{{/activitylabel}}{{^activitylabel}}{{activitycount}} {{#str}} activities, local_smartcatalog {{/str}}{{/activitylabel}}</span>
                 </div>
                 {{/activitycount}}
-                {{#hasprice}}
-                <div class="sc-popup-meta-item sc-popup-price">
-                    <i class="fa fa-tag" aria-hidden="true"></i>
-                    <span>{{price}}</span>
-                </div>
-                {{/hasprice}}
             </div>
 
             {{#hasskills}}

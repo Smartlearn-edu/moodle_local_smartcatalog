@@ -643,9 +643,8 @@ html[data-bs-theme="dark"] .local-smartcatalog-container .sc-subcategory-row,
 }
 
 .sc-card-img-container {
-    aspect-ratio: 1 / 1;
+    height: 160px;
     width: 100%;
-    height: auto;
     overflow: hidden;
     position: relative;
     background-color: rgba(0, 0, 0, 0.04);
@@ -661,20 +660,7 @@ html[data-bs-theme="dark"] .sc-card-img-container,
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
     transition: transform 0.4s ease;
-}
-
-.sc-img-fit-cover .sc-card-img,
-.sc-img-fit-cover .sc-wizard-course-img,
-.sc-img-fit-cover .sc-wizard-cat-img {
-    object-fit: cover;
-}
-
-.sc-img-fit-contain .sc-card-img,
-.sc-img-fit-contain .sc-wizard-course-img,
-.sc-img-fit-contain .sc-wizard-cat-img {
-    object-fit: contain;
 }
 
 .sc-course-card:hover .sc-card-img {
@@ -704,12 +690,11 @@ html[data-bs-theme="dark"] .sc-card-img-container,
 .sc-title-clamp {
     display: -webkit-box;
     -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    -webkit-box-orient: vertical;  
     overflow: hidden;
-    height: auto;
-    max-height: 2.7em;
-    line-height: 1.35;
-    font-size: 1.3rem;
+    height: 2.8em;
+    line-height: 1.4;
+    font-size: 1.1rem;
 }
 
 .sc-view-btn {
@@ -718,10 +703,6 @@ html[data-bs-theme="dark"] .sc-card-img-container,
     color: var(--sc-primary) !important;
     background: transparent !important;
     font-weight: 600;
-    width: auto;
-    font-size: 0.88rem;
-    padding: 0.38rem 1rem;
-    line-height: 1.35;
 }
 
 html[data-smartlearn-mode="dark"] .sc-view-btn,
@@ -739,83 +720,6 @@ body.dark-mode .sc-view-btn {
     color: var(--sc-btn-text) !important;
     transform: translateY(-1px);
     box-shadow: 0 4px 14px color-mix(in srgb, var(--sc-primary) 30%, transparent) !important;
-}
-
-.sc-card-action-row .sc-view-btn {
-    margin-inline-start: auto;
-}
-
-.sc-price-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.3rem 0.75rem;
-    border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--sc-primary);
-    background: color-mix(in srgb, var(--sc-primary) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--sc-primary) 28%, transparent);
-    line-height: 1.2;
-}
-
-html[data-smartlearn-mode="dark"] .sc-price-badge,
-html[data-bs-theme="dark"] .sc-price-badge,
-[data-bs-theme="dark"] .sc-price-badge,
-body.smartlearn-dark .sc-price-badge,
-body.dark-mode .sc-price-badge {
-    color: var(--sc-text);
-    background: color-mix(in srgb, var(--sc-primary) 22%, transparent);
-    border-color: color-mix(in srgb, var(--sc-primary) 45%, transparent);
-}
-
-.sc-popup-price {
-    color: var(--sc-primary) !important;
-    font-weight: 700;
-}
-
-/* Standard Moodle enrolment method icons overlay on card image */
-.sc-enrol-icons {
-    position: absolute;
-    inset-inline-end: 10px;
-    bottom: 10px;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    pointer-events: auto;
-}
-
-.sc-enrol-icon-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.94);
-    color: var(--sc-text);
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-    line-height: 1;
-}
-
-.sc-enrol-icon-badge .icon,
-.sc-enrol-icon-badge i {
-    margin: 0 !important;
-    width: 15px;
-    height: 15px;
-    font-size: 14px;
-    line-height: 15px;
-}
-
-html[data-smartlearn-mode="dark"] .sc-enrol-icon-badge,
-html[data-bs-theme="dark"] .sc-enrol-icon-badge,
-[data-bs-theme="dark"] .sc-enrol-icon-badge,
-body.smartlearn-dark .sc-enrol-icon-badge,
-body.dark-mode .sc-enrol-icon-badge {
-    background: rgba(17, 24, 39, 0.92);
-    color: #f8fafc;
-    border-color: rgba(255, 255, 255, 0.18);
 }
 
 .sc-desc-container {
@@ -940,7 +844,6 @@ body.dark-mode .sc-card-cat-eyebrow {
 }
 
 .sc-program-img-container {
-    aspect-ratio: auto;
     width: 280px;
     height: 100%;
     min-height: 200px;
@@ -952,7 +855,6 @@ body.dark-mode .sc-card-cat-eyebrow {
         flex-direction: column !important;
     }
     .sc-program-img-container {
-        aspect-ratio: auto;
         width: 100%;
         height: 180px;
         min-height: 180px;
@@ -1993,9 +1895,8 @@ body.dir-rtl .sc-wizard-cta-cue .fa-arrow-right {
 }
 
 .sc-skeleton-img {
-    aspect-ratio: 1 / 1;
+    height: 160px;
     width: 100%;
-    height: auto;
     border-radius: 0;
 }
 
