@@ -126,4 +126,115 @@ final class external_test extends externallib_advanced_testcase {
         $this->assertSame((int)$child->id, $result['categories'][0]['id']);
         $this->assertSame(1, $result['categories'][0]['coursecount']);
     }
+
+    /**
+     * Test get_subcategories excludes courses under hidden intermediate categories.
+     */
+    public function test_get_subcategories_excludes_hidden_ancestors(): void {
+        $this->resetAfterTest();
+
+        $root = $this->getDataGenerator()->create_category(['name' => 'Root', 'visible' => 1]);
+        $visiblesub = $this->getDataGenerator()->create_category(['name' => 'Visible Sub', 'parent' => $root->id, 'visible' => 1]);
+        $hiddensub = $this->getDataGenerator()->create_category(['name' => 'Hidden Sub', 'parent' => $root->id, 'visible' => 0]);
+        $nested = $this->getDataGenerator()->create_category(['name' => 'Nested', 'parent' => $hiddensub->id, 'visible' => 1]);
+
+        $this->getDataGenerator()->create_course(['category' => $visiblesub->id, 'visible' => 1]);
+        $this->getDataGenerator()->create_course(['category' => $nested->id, 'visible' => 1]);
+
+        $this->setGuestUser();
+
+        $result = external::get_subcategories($root->id);
+        $result = external_api::clean_returnvalue(external::get_subcategories_returns(), $result);
+
+        $this->assertSame(1, $result['parent']['coursecount']);
+        $this->assertCount(1, $result['categories']);
+        $this->assertSame((int)$visiblesub->id, $result['categories'][0]['id']);
+    }
+
+    /**
+     * Test get_items('course') omits teachers when forceloginforprofiles is enabled for guests.
+     */
+    public function test_get_items_course_respects_forceloginforprofiles(): void {
+        global $CFG;
+        $this->resetAfterTest();
+
+        $CFG->forcelogin = 0;
+        $CFG->forceloginforprofiles = 1;
+
+        $cat = $this->getDataGenerator()->create_category();
+        $course = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+
+        $this->setGuestUser();
+        $guestres = external::get_items('course', 0);
+        $guestres = external_api::clean_returnvalue(external::get_items_returns(), $guestres);
+        $this->assertCount(1, $guestres['items']);
+        $this->assertEmpty($guestres['items'][0]['teachers']);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+        $authres = external::get_items('course', 0);
+        $authres = external_api::clean_returnvalue(external::get_items_returns(), $authres);
+        $this->assertCount(1, $authres['items'][0]['teachers']);
+    }
+
+    /**
+     * Test get_items('course') pagination parameters and metadata.
+     */
+    public function test_get_items_course_pagination(): void {
+        $this->resetAfterTest();
+
+        $cat = $this->getDataGenerator()->create_category(['visible' => 1]);
+        $this->getDataGenerator()->create_course(['fullname' => 'Course A', 'category' => $cat->id, 'visible' => 1]);
+        $this->getDataGenerator()->create_course(['fullname' => 'Course B', 'category' => $cat->id, 'visible' => 1]);
+        $this->getDataGenerator()->create_course(['fullname' => 'Course C', 'category' => $cat->id, 'visible' => 1]);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $page0 = external::get_items('course', 0, '', 0, 0, 'az', '', 0, 0, '', 0, 0, 2);
+        $page0 = external_api::clean_returnvalue(external::get_items_returns(), $page0);
+        $this->assertSame(3, $page0['totalcount']);
+        $this->assertTrue($page0['hasmore']);
+        $this->assertCount(2, $page0['items']);
+        $this->assertSame('Course A', $page0['items'][0]['name']);
+
+        $page1 = external::get_items('course', 0, '', 0, 0, 'az', '', 0, 0, '', 0, 1, 2);
+        $page1 = external_api::clean_returnvalue(external::get_items_returns(), $page1);
+        $this->assertSame(3, $page1['totalcount']);
+        $this->assertFalse($page1['hasmore']);
+        $this->assertCount(1, $page1['items']);
+        $this->assertSame('Course C', $page1['items'][0]['name']);
+    }
+
+    /**
+     * Test get_items('teacher') supports search and sorting.
+     */
+    public function test_get_items_teacher_search_and_sort(): void {
+        global $CFG;
+        $this->resetAfterTest();
+
+        $CFG->forceloginforprofiles = 0;
+
+        $cat = $this->getDataGenerator()->create_category();
+        $course = $this->getDataGenerator()->create_course(['category' => $cat->id]);
+        $t1 = $this->getDataGenerator()->create_user(['firstname' => 'Alice', 'lastname' => 'Zephyr']);
+        $t2 = $this->getDataGenerator()->create_user(['firstname' => 'Bob', 'lastname' => 'Alpha']);
+        $this->getDataGenerator()->enrol_user($t1->id, $course->id, 'editingteacher');
+        $this->getDataGenerator()->enrol_user($t2->id, $course->id, 'teacher');
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $searchres = external::get_items('teacher', 0, 'Alice');
+        $searchres = external_api::clean_returnvalue(external::get_items_returns(), $searchres);
+        $this->assertCount(1, $searchres['items']);
+        $this->assertSame((int)$t1->id, $searchres['items'][0]['id']);
+
+        $sortres = external::get_items('teacher', 0, '', 0, 0, 'za');
+        $sortres = external_api::clean_returnvalue(external::get_items_returns(), $sortres);
+        $this->assertCount(2, $sortres['items']);
+        $this->assertSame((int)$t2->id, $sortres['items'][0]['id']);
+    }
 }

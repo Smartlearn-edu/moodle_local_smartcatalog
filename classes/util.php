@@ -82,14 +82,17 @@ class util {
      * @return array<string, string>
      */
     private static function get_category_image_map(): array {
+        static $cachedraw = null;
         static $categoryimagemap = null;
-        if ($categoryimagemap !== null) {
+
+        $mappingcfg = (string)get_config('local_smartcatalog', 'category_images');
+        if ($categoryimagemap !== null && $cachedraw === $mappingcfg) {
             return $categoryimagemap;
         }
 
+        $cachedraw = $mappingcfg;
         $categoryimagemap = [];
-        $mappingcfg = get_config('local_smartcatalog', 'category_images');
-        if (!empty($mappingcfg)) {
+        if ($mappingcfg !== '') {
             $lines = preg_split("/\r\n|\n|\r/", $mappingcfg);
             foreach ($lines as $line) {
                 $line = trim($line);
@@ -144,12 +147,19 @@ class util {
 
         // If multilang2 tags ({mlang ...}) are still present, explicitly process them through filter_multilang2.
         if (stripos($result, '{mlang') !== false) {
-            if (class_exists('\\filter_multilang2\\text_filter')) {
-                $filter = new \filter_multilang2\text_filter();
-                $result = $filter->filter($result);
-            } else if (class_exists('filter_multilang2')) {
-                $filter = new \filter_multilang2();
-                $result = $filter->filter($result);
+            try {
+                if (class_exists('\\filter_multilang2\\text_filter')) {
+                    $filter = new \filter_multilang2\text_filter($context, []);
+                    $result = $filter->filter($result);
+                } else if (class_exists('filter_multilang2')) {
+                    $filter = new \filter_multilang2($context, []);
+                    $result = $filter->filter($result);
+                }
+            } catch (\Throwable $e) {
+                debugging('SmartCatalog: Error applying filter_multilang2 - ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+            if (stripos($result, '{mlang') !== false) {
+                $result = self::resolve_mlang2_fallback($result);
             }
         }
 
@@ -165,6 +175,75 @@ class util {
         }
 
         return trim($result);
+    }
+
+    /**
+     * Fallback parser for {mlang xx}...{mlang} blocks when filter_multilang2 is disabled or unavailable.
+     *
+     * @param string $text
+     * @return string
+     */
+    private static function resolve_mlang2_fallback(string $text): string {
+        if (stripos($text, '{mlang') === false) {
+            return $text;
+        }
+
+        $lang = strtolower((string)current_language());
+        $sublang = explode('_', $lang)[0];
+
+        if (!preg_match_all('/\{mlang\s+([^}]+)\}(.*?)\{mlang\}/is', $text, $matches, PREG_SET_ORDER)) {
+            return $text;
+        }
+
+        $selected = null;
+        $other = null;
+        $first = $matches[0][2];
+
+        foreach ($matches as $m) {
+            $langs = array_map(static function ($item) {
+                return strtolower(trim($item));
+            }, explode(',', $m[1]));
+
+            if (in_array($lang, $langs, true) || ($sublang !== '' && in_array($sublang, $langs, true))) {
+                $selected = $m[2];
+                break;
+            }
+            if ($other === null && in_array('other', $langs, true)) {
+                $other = $m[2];
+            }
+        }
+
+        $replacement = $selected ?? $other ?? $first;
+        // Remove all {mlang ...}...{mlang} blocks and keep any surrounding non-tag text, or use the matched block.
+        $stripped = trim((string)preg_replace('/\{mlang\s+[^}]+\}.*?\{mlang\}/is', '', $text));
+        if ($stripped === '') {
+            return trim($replacement);
+        }
+
+        // Replace consecutive mlang block sequences inline.
+        $result = preg_replace_callback('/(?:\{mlang\s+[^}]+\}.*?\{mlang\}\s*)+/is', static function ($seq) use ($lang, $sublang) {
+            if (!preg_match_all('/\{mlang\s+([^}]+)\}(.*?)\{mlang\}/is', $seq[0], $inner, PREG_SET_ORDER)) {
+                return $seq[0];
+            }
+            $seqselected = null;
+            $seqother = null;
+            $seqfirst = $inner[0][2];
+            foreach ($inner as $im) {
+                $langs = array_map(static function ($item) {
+                    return strtolower(trim($item));
+                }, explode(',', $im[1]));
+                if (in_array($lang, $langs, true) || ($sublang !== '' && in_array($sublang, $langs, true))) {
+                    $seqselected = $im[2];
+                    break;
+                }
+                if ($seqother === null && in_array('other', $langs, true)) {
+                    $seqother = $im[2];
+                }
+            }
+            return $seqselected ?? $seqother ?? $seqfirst;
+        }, $text);
+
+        return trim((string)$result);
     }
 
     /**
@@ -207,12 +286,19 @@ class util {
 
         // Double check for any unresolved multilang2 tags.
         if (stripos($result, '{mlang') !== false) {
-            if (class_exists('\\filter_multilang2\\text_filter')) {
-                $filter = new \filter_multilang2\text_filter();
-                $result = $filter->filter($result);
-            } else if (class_exists('filter_multilang2')) {
-                $filter = new \filter_multilang2();
-                $result = $filter->filter($result);
+            try {
+                if (class_exists('\\filter_multilang2\\text_filter')) {
+                    $filter = new \filter_multilang2\text_filter($context, []);
+                    $result = $filter->filter($result);
+                } else if (class_exists('filter_multilang2')) {
+                    $filter = new \filter_multilang2($context, []);
+                    $result = $filter->filter($result);
+                }
+            } catch (\Throwable $e) {
+                debugging('SmartCatalog: Error applying filter_multilang2 - ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+            if (stripos($result, '{mlang') !== false) {
+                $result = self::resolve_mlang2_fallback($result);
             }
         }
 
@@ -384,8 +470,13 @@ class util {
             return $results;
         }
 
-        // 4. Bulk-fetch course category custom fields.
-        if (class_exists('\\core_customfield\\handler')) {
+        // 4. Bulk-fetch course category custom fields (only if a handler is installed).
+        $categoryhandlerclass = '\\core_course_category\\customfield\\category_handler';
+        if (
+            class_exists('\\core_customfield\\handler')
+            && class_exists($categoryhandlerclass)
+            && is_subclass_of($categoryhandlerclass, '\\core_customfield\\handler')
+        ) {
             try {
                 $handler = \core_customfield\handler::get_handler('core_course_category', 'category');
                 if ($handler) {
@@ -457,6 +548,95 @@ class util {
 
         $urls = self::get_category_image_urls([$cat]);
         return $urls[$categoryid] ?? '';
+    }
+
+    /**
+     * Fetches all reachable visible categories and computes hierarchical visible course counts in O(N).
+     *
+     * Any visible category whose intermediate ancestor category is hidden is pruned so counts
+     * match what non-admin users can actually view in the catalog.
+     *
+     * @return array{
+     *   categories: array<int, \stdClass>,
+     *   children: array<int, \stdClass[]>,
+     *   directcounts: array<int, int>,
+     *   totalcounts: array<int, int>,
+     *   allcoursescount: int
+     * }
+     */
+    public static function get_visible_category_hierarchy(): array {
+        global $DB;
+
+        $rawcats = $DB->get_records(
+            'course_categories',
+            ['visible' => 1],
+            'sortorder ASC',
+            'id, name, idnumber, description, parent, path'
+        );
+
+        $rawchildren = [];
+        foreach ($rawcats as $cat) {
+            $rawchildren[(int)$cat->parent][] = $cat;
+        }
+
+        // BFS from root (parent = 0) so categories under hidden ancestors are pruned in O(N).
+        $reachablecats = [];
+        $childrenbyparent = [];
+        $order = [];
+        $queue = $rawchildren[0] ?? [];
+        $qindex = 0;
+
+        while ($qindex < count($queue)) {
+            $cat = $queue[$qindex++];
+            $catid = (int)$cat->id;
+            $parentid = (int)$cat->parent;
+            $reachablecats[$catid] = $cat;
+            $childrenbyparent[$parentid][] = $cat;
+            $order[] = $catid;
+
+            if (!empty($rawchildren[$catid])) {
+                foreach ($rawchildren[$catid] as $child) {
+                    $queue[] = $child;
+                }
+            }
+        }
+
+        $rawdirect = $DB->get_records_sql_menu(
+            "SELECT c.category, COUNT(c.id)
+               FROM {course} c
+              WHERE c.id <> :siteid
+                AND c.visible = 1
+           GROUP BY c.category",
+            ['siteid' => SITEID]
+        );
+
+        $directcounts = [];
+        $totalcounts = [];
+        $allcoursescount = 0;
+
+        foreach ($reachablecats as $catid => $cat) {
+            $count = isset($rawdirect[$catid]) ? (int)$rawdirect[$catid] : 0;
+            $directcounts[$catid] = $count;
+            $totalcounts[$catid] = $count;
+            $allcoursescount += $count;
+        }
+
+        // Post-order accumulation (reverse BFS order guarantees children are processed before parents).
+        for ($i = count($order) - 1; $i >= 0; $i--) {
+            $catid = $order[$i];
+            $parentid = (int)$reachablecats[$catid]->parent;
+            if ($parentid > 0 && isset($totalcounts[$parentid])) {
+                $totalcounts[$parentid] += $totalcounts[$catid];
+            }
+        }
+
+        return [
+            'categories' => $reachablecats,
+            'children' => $childrenbyparent,
+            'directcounts' => $directcounts,
+            'totalcounts' => $totalcounts,
+            'allcoursescount' => $allcoursescount,
+        ];
     }
 
     /**
@@ -544,19 +724,25 @@ class util {
             }
         }
 
+        // Pre-build parent => children adjacency map so tree construction is O(N).
+        $childrenbyparent = [];
+        foreach ($allcats as $c) {
+            if ((int)$c->id !== $categoryid) {
+                $childrenbyparent[(int)$c->parent][] = $c;
+            }
+        }
+
         // Recursive tree builder closure.
-        $buildnode = function (int $catid) use (&$buildnode, $allcats, $coursesbycat, $context): array {
+        $buildnode = function (int $catid) use (&$buildnode, $allcats, $childrenbyparent, $coursesbycat, $context): array {
             $cat = $allcats[$catid];
             $directcourses = $coursesbycat[$catid] ?? [];
             $subcategories = [];
             $totalcourses = count($directcourses);
 
-            foreach ($allcats as $c) {
-                if ((int)$c->parent === $catid) {
-                    $childnode = $buildnode((int)$c->id);
-                    $subcategories[] = $childnode;
-                    $totalcourses += $childnode['totalcourses'];
-                }
+            foreach ($childrenbyparent[$catid] ?? [] as $c) {
+                $childnode = $buildnode((int)$c->id);
+                $subcategories[] = $childnode;
+                $totalcourses += $childnode['totalcourses'];
             }
 
             return [

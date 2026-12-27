@@ -42,8 +42,8 @@
 <div class="col-xl-9 col-lg-10 col-md-11 mb-4">
     <div class="sc-course-card-wrapper sc-program-wrapper position-relative h-100">
         <div class="card h-100 sc-program-card border-0 rounded-3 overflow-hidden position-relative d-flex">
-            <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container">
-                <img src="{{imageurl}}" alt="{{name}}" class="sc-card-img h-100 object-fit-cover">
+            <a href="{{config.wwwroot}}/admin/tool/muprog/catalogue/program.php?id={{id}}" class="text-decoration-none text-dark d-block sc-program-img-container sc-card-img-container" tabindex="-1">
+                <img src="{{imageurl}}" alt="{{name}}" loading="lazy" decoding="async" class="sc-card-img h-100 object-fit-cover">
             </a>
 
             <div class="p-4 d-flex flex-column flex-grow-1">
@@ -56,14 +56,14 @@
                     {{/isallocated}}
                 </div>
 
-                <div class="d-flex align-items-center text-muted mb-3" style="font-size: 0.9rem;">
+                <div class="d-flex align-items-center text-muted mb-3 sc-program-meta">
                     <span class="me-3"><i class="fa fa-book me-1" aria-hidden="true"></i> {{itemscount}} {{#str}} type_course, local_smartcatalog {{/str}}</span>
                     {{#allocationcompleted}}
                     <span class="text-success"><i class="fa fa-trophy me-1" aria-hidden="true"></i> {{#str}} completed, local_smartcatalog {{/str}}</span>
                     {{/allocationcompleted}}
                 </div>
 
-                <div class="card-text text-muted mb-4 sc-desc-container flex-grow-1" style="height: auto; max-height: 80px;">
+                <div class="card-text text-muted mb-4 sc-desc-container sc-program-desc flex-grow-1">
                     {{{description}}}
                 </div>
 
@@ -74,7 +74,7 @@
         </div>
 
         {{! Hover popup with quick details }}
-        <div class="sc-hover-popup rounded-3" style="width: 380px;">
+        <div class="sc-hover-popup sc-program-popup rounded-3">
             <div class="sc-popup-header">
                 <h6 class="sc-popup-title fw-bold mb-1">{{name}}</h6>
                 <span class="sc-popup-badge badge">{{#str}} type_program, local_smartcatalog {{/str}}</span>
@@ -87,7 +87,7 @@
                 </div>
             </div>
 
-            <div class="sc-popup-desc" style="max-height: 180px;">
+            <div class="sc-popup-desc sc-program-popup-desc">
                 <div class="text-muted mb-0 sc-popup-desc-text">{{{popupcontent}}}</div>
             </div>
 

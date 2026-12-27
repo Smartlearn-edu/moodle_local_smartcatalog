@@ -43,50 +43,23 @@ $PAGE->set_heading(get_string('pluginname', 'local_smartcatalog'));
 $PAGE->set_pagelayout('report');
 $PAGE->add_body_class('smartcatalog-fullwidth');
 
-// Fetch all visible categories to calculate hierarchical course counts and bulk-load images.
-$allcats = $DB->get_records(
-    'course_categories',
-    ['visible' => 1],
-    'sortorder ASC',
-    'id, name, idnumber, description, parent, path'
-);
-
-// Direct course counts per category.
-$directcounts = $DB->get_records_sql_menu(
-    "SELECT cc.id, COUNT(c.id)
-       FROM {course_categories} cc
-  LEFT JOIN {course} c ON c.category = cc.id AND c.id <> :siteid AND c.visible = 1
-      WHERE cc.visible = 1
-   GROUP BY cc.id",
-    ['siteid' => SITEID]
-);
-
-$allcoursescount = 0;
-if (!empty($directcounts)) {
-    $allcoursescount = (int)array_sum($directcounts);
-}
+// Fetch reachable visible categories, hierarchical course counts, and bulk-load images.
+$hierarchy = \local_smartcatalog\util::get_visible_category_hierarchy();
+$allcoursescount = $hierarchy['allcoursescount'];
 
 $topcatobjects = [];
-foreach ($allcats as $cat) {
-    if ((int)$cat->parent === 0) {
-        $topcatobjects[$cat->id] = $cat;
-    }
+foreach ($hierarchy['children'][0] ?? [] as $cat) {
+    $topcatobjects[$cat->id] = $cat;
 }
 
 $topcatimages = \local_smartcatalog\util::get_category_image_urls($topcatobjects);
 
 $topcategories = [];
 foreach ($topcatobjects as $cat) {
-    $count = 0;
-    foreach ($allcats as $child) {
-        if ($child->id == $cat->id || strpos($child->path, $cat->path . '/') === 0) {
-            $count += isset($directcounts[$child->id]) ? (int)$directcounts[$child->id] : 0;
-        }
-    }
     $topcategories[] = [
         'id' => (int)$cat->id,
         'name' => \local_smartcatalog\util::format_mlang_string($cat->name, $context),
-        'coursecount' => $count,
+        'coursecount' => $hierarchy['totalcounts'][(int)$cat->id] ?? 0,
         'imageurl' => $topcatimages[(int)$cat->id] ?? '',
     ];
 }
@@ -127,11 +100,13 @@ if (!empty($featuredcoursescfg)) {
     $featuredids = array_filter(array_map('intval', explode(',', $featuredcoursescfg)));
 }
 $featuredcount = 0;
-if (!empty($featuredids)) {
+$visiblecatids = array_keys($hierarchy['categories']);
+if (!empty($featuredids) && !empty($visiblecatids)) {
     [$finsql, $finparams] = $DB->get_in_or_equal($featuredids, SQL_PARAMS_NAMED, 'feat');
-    $finparams['siteid'] = SITEID;
+    [$cinsql, $cinparams] = $DB->get_in_or_equal($visiblecatids, SQL_PARAMS_NAMED, 'fcat');
+    $finparams = array_merge($finparams, $cinparams, ['siteid' => SITEID]);
     $featuredcount = $DB->count_records_sql(
-        "SELECT COUNT(id) FROM {course} WHERE id <> :siteid AND visible = 1 AND id $finsql",
+        "SELECT COUNT(id) FROM {course} WHERE id <> :siteid AND visible = 1 AND id $finsql AND category $cinsql",
         $finparams
     );
 }

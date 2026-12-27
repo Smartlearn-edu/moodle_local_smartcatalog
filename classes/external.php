@@ -76,6 +76,8 @@ class external extends external_api {
             'featured' => new external_value(\PARAM_INT, 'Whether to filter by featured courses', \VALUE_DEFAULT, 0),
             'lang' => new external_value(\PARAM_LANG, 'Language code', \VALUE_DEFAULT, ''),
             'directonly' => new external_value(\PARAM_INT, 'Whether to match only direct courses in category', \VALUE_DEFAULT, 0),
+            'page' => new external_value(\PARAM_INT, 'Page number (0-indexed)', \VALUE_DEFAULT, 0),
+            'perpage' => new external_value(\PARAM_INT, 'Items per page (0 for all)', \VALUE_DEFAULT, 0),
         ]);
     }
 
@@ -93,6 +95,8 @@ class external extends external_api {
      * @param int $featured Whether to show only featured courses.
      * @param string $lang Language code.
      * @param int $directonly Match only direct courses in category.
+     * @param int $page Page number (0-indexed).
+     * @param int $perpage Items per page (0 for all).
      * @return array
      */
     public static function get_items(
@@ -106,7 +110,9 @@ class external extends external_api {
         $extendedsearch = 0,
         $featured = 0,
         $lang = '',
-        $directonly = 0
+        $directonly = 0,
+        $page = 0,
+        $perpage = 0
     ) {
         global $DB, $CFG, $OUTPUT, $PAGE, $USER;
 
@@ -126,7 +132,12 @@ class external extends external_api {
             'featured' => $featured,
             'lang' => $lang,
             'directonly' => $directonly,
+            'page' => $page,
+            'perpage' => $perpage,
         ]);
+
+        $page = max(0, (int)$params['page']);
+        $perpage = max(0, min(100, (int)$params['perpage']));
 
         $oldforcelang = null;
         if (!empty($params['lang'])) {
@@ -139,7 +150,9 @@ class external extends external_api {
 
             if ($params['type'] === 'course') {
                 $ctxselect = \context_helper::get_preload_record_columns_sql('ctx');
-                $sql = "SELECT c.*, cc.name AS categoryname, cc.visible AS categoryvisible,
+                $sql = "SELECT c.id, c.fullname, c.shortname, c.summary, c.summaryformat,
+                               c.category, c.visible, c.timemodified, c.sortorder,
+                               cc.name AS categoryname, cc.visible AS categoryvisible,
                                cc.path AS categorypath, $ctxselect
                           FROM {course} c
                      LEFT JOIN {course_categories} cc ON cc.id = c.category
@@ -149,6 +162,10 @@ class external extends external_api {
                     'coursectxlevel' => CONTEXT_COURSE,
                     'siteid' => SITEID,
                 ];
+
+                if (!isloggedin() || isguestuser()) {
+                    $sql .= " AND c.visible = 1 AND cc.visible = 1";
+                }
 
                 if (!empty($params['featured'])) {
                     $featuredsetting = get_config('local_smartcatalog', 'featured_courses');
@@ -375,14 +392,11 @@ class external extends external_api {
                     );
 
                     // 3. Activity counts (1 query).
-                    $hasdeletion = $DB->get_manager()->field_exists('course_modules', 'deletioninprogress');
                     $cmsql = "SELECT cm.course, COUNT(cm.id) AS cnt
                                 FROM {course_modules} cm
-                               WHERE cm.course $courseinsql";
-                    if ($hasdeletion) {
-                        $cmsql .= " AND cm.deletioninprogress = 0";
-                    }
-                    $cmsql .= " GROUP BY cm.course";
+                               WHERE cm.course $courseinsql
+                                 AND cm.deletioninprogress = 0
+                            GROUP BY cm.course";
                     $activitycounts = $DB->get_records_sql_menu($cmsql, $courseinparams);
 
                     // 4. Custom fields (1 bulk API call).
@@ -395,45 +409,48 @@ class external extends external_api {
                         }
                     }
 
-                    // 5. Course teachers (1 query with preloaded user contexts).
-                    $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
-                    $teacherparams = array_merge($ctxinparams, ['userctxlevel' => CONTEXT_USER]);
-                    $teacherrecords = $DB->get_records_sql(
-                        "SELECT ra.id AS raid, ra.contextid, u.*, $uctxselect
-                           FROM {role_assignments} ra
-                           JOIN {role} r ON r.id = ra.roleid
-                           JOIN {user} u ON u.id = ra.userid
-                      LEFT JOIN {context} uctx ON uctx.instanceid = u.id AND uctx.contextlevel = :userctxlevel
-                          WHERE ra.contextid $ctxinsql
-                            AND r.archetype IN ('editingteacher', 'teacher')
-                            AND u.deleted = 0
-                            AND u.suspended = 0
-                       ORDER BY ra.contextid ASC, r.sortorder ASC, u.lastname ASC, u.firstname ASC",
-                        $teacherparams
-                    );
-                    $seenteachers = [];
-                    foreach ($teacherrecords as $tr) {
-                        $cid = $coursecontextids[(int)$tr->contextid] ?? 0;
-                        if ($cid <= 0) {
-                            continue;
+                    // 5. Course teachers (1 query with preloaded user contexts, respecting forceloginforprofiles).
+                    if (empty($CFG->forceloginforprofiles) || (isloggedin() && !isguestuser())) {
+                        $userpicfields = \core_user\fields::for_userpic()->get_sql('u', false, '', '', false)->selects;
+                        $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
+                        $teacherparams = array_merge($ctxinparams, ['userctxlevel' => CONTEXT_USER]);
+                        $teacherrecords = $DB->get_records_sql(
+                            "SELECT ra.id AS raid, ra.contextid, $userpicfields, $uctxselect
+                               FROM {role_assignments} ra
+                               JOIN {role} r ON r.id = ra.roleid
+                               JOIN {user} u ON u.id = ra.userid
+                          LEFT JOIN {context} uctx ON uctx.instanceid = u.id AND uctx.contextlevel = :userctxlevel
+                              WHERE ra.contextid $ctxinsql
+                                AND r.archetype IN ('editingteacher', 'teacher')
+                                AND u.deleted = 0
+                                AND u.suspended = 0
+                           ORDER BY ra.contextid ASC, r.sortorder ASC, u.lastname ASC, u.firstname ASC",
+                            $teacherparams
+                        );
+                        $seenteachers = [];
+                        foreach ($teacherrecords as $tr) {
+                            $cid = $coursecontextids[(int)$tr->contextid] ?? 0;
+                            if ($cid <= 0) {
+                                continue;
+                            }
+                            if (isset($seenteachers[$cid][$tr->id])) {
+                                continue;
+                            }
+                            if (isset($teachersbycourse[$cid]) && count($teachersbycourse[$cid]) >= 3) {
+                                continue;
+                            }
+                            $seenteachers[$cid][$tr->id] = true;
+                            if (!empty($tr->ctxid)) {
+                                \context_helper::preload_from_record($tr);
+                            }
+                            $upic = new \user_picture($tr);
+                            $upic->size = 100;
+                            $teachersbycourse[$cid][] = [
+                                'id' => (int)$tr->id,
+                                'name' => util::clean_utf8(fullname($tr)),
+                                'imageurl' => $upic->get_url($PAGE)->out(false),
+                            ];
                         }
-                        if (isset($seenteachers[$cid][$tr->id])) {
-                            continue;
-                        }
-                        if (isset($teachersbycourse[$cid]) && count($teachersbycourse[$cid]) >= 3) {
-                            continue;
-                        }
-                        $seenteachers[$cid][$tr->id] = true;
-                        if (!empty($tr->ctxid)) {
-                            \context_helper::preload_from_record($tr);
-                        }
-                        $upic = new \user_picture($tr);
-                        $upic->size = 100;
-                        $teachersbycourse[$cid][] = [
-                            'id' => (int)$tr->id,
-                            'name' => util::clean_utf8(fullname($tr)),
-                            'imageurl' => $upic->get_url($PAGE)->out(false),
-                        ];
                     }
                 }
 
@@ -474,9 +491,12 @@ class external extends external_api {
                                 }
 
                                 $matched = false;
+                                $fieldfound = false;
                                 foreach ($datas as $data) {
                                     try {
                                         if ($data->get_field()->get('shortname') === $filtershortname) {
+                                            $fieldfound = true;
+                                            $fieldtype = $data->get_field()->get('type');
                                             $val = '';
                                             try {
                                                 $rawval = $data->get_value();
@@ -498,14 +518,28 @@ class external extends external_api {
                                             }
 
                                             $decoded = htmlspecialchars_decode($exp, ENT_QUOTES);
+                                            $valtokens = ($fieldtype === 'multivalue' && $val !== '')
+                                                ? array_map('trim', explode(',', $val))
+                                                : [$val];
+                                            $decodedtokens = ($fieldtype === 'multivalue' && $decoded !== '')
+                                                ? array_map('trim', explode(',', $decoded))
+                                                : [$decoded];
 
                                             foreach ($filtervalues as $req) {
                                                 $req = (string)$req;
+                                                $reqfiltered = util::format_mlang_string($req, $coursecontext);
+                                                $reqdecoded = htmlspecialchars_decode($req, ENT_QUOTES);
+
                                                 if (
                                                     $val === $req
                                                     || $exp === $req
                                                     || $decoded === $req
-                                                    || htmlspecialchars_decode($req, ENT_QUOTES) === $decoded
+                                                    || $decoded === $reqdecoded
+                                                    || ($reqfiltered !== '' && ($exp === $reqfiltered || $decoded === $reqfiltered))
+                                                    || in_array($req, $valtokens, true)
+                                                    || in_array($req, $decodedtokens, true)
+                                                    || ($reqfiltered !== '' && in_array($reqfiltered, $decodedtokens, true))
+                                                    || ($fieldtype === 'checkbox' && $req === '0' && ($val === '' || $val === '0'))
                                                 ) {
                                                     $matched = true;
                                                     break 2;
@@ -514,6 +548,14 @@ class external extends external_api {
                                         }
                                     } catch (\Throwable $cfex) {
                                         continue;
+                                    }
+                                }
+                                if (!$matched && !$fieldfound) {
+                                    foreach ($filtervalues as $req) {
+                                        if ((string)$req === '0') {
+                                            $matched = true;
+                                            break;
+                                        }
                                     }
                                 }
                                 if (!$matched) {
@@ -601,24 +643,50 @@ class external extends external_api {
                             }
                         }
 
-                        $popupcontent = '';
-                        if (!$hasskills) {
-                            $popupcontent = util::format_mlang_text($course->summary, $coursecontext, \FORMAT_HTML);
+                        $summaryhtml = '';
+                        if (!empty($course->summary)) {
+                            $rewrittensummary = file_rewrite_pluginfile_urls(
+                                $course->summary,
+                                'pluginfile.php',
+                                $coursecontext->id,
+                                'course',
+                                'summary',
+                                null
+                            );
+                            $summaryhtml = util::clean_utf8(
+                                util::format_mlang_text($rewrittensummary, $coursecontext, (int)($course->summaryformat ?? \FORMAT_HTML))
+                            );
+                        }
+                        $popupcontent = $hasskills ? '' : $summaryhtml;
+
+                        $enrolledlabel = '';
+                        if ($enrolledcount === 1) {
+                            $enrolledlabel = get_string('enrolled_student_one', 'local_smartcatalog');
+                        } else if ($enrolledcount > 1) {
+                            $enrolledlabel = get_string('enrolled_students_count', 'local_smartcatalog', $enrolledcount);
+                        }
+                        $activitylabel = '';
+                        if ($activitycount === 1) {
+                            $activitylabel = get_string('activity_one', 'local_smartcatalog');
+                        } else if ($activitycount > 1) {
+                            $activitylabel = get_string('activities_count', 'local_smartcatalog', $activitycount);
                         }
 
                         $items[] = [
                             'id' => (int)$course->id,
                             'name' => util::clean_utf8(util::format_mlang_string($course->fullname, $coursecontext)),
-                            'description' => util::clean_utf8(util::format_mlang_text($course->summary, $coursecontext, \FORMAT_HTML)),
+                            'description' => $summaryhtml,
                             'imageurl' => $imageurl,
                             'isfallback' => (bool)$isfallback,
                             'enrolledcount' => $enrolledcount,
+                            'enrolledlabel' => $enrolledlabel,
                             'lastupdated' => util::clean_utf8((string)$lastupdated),
                             'activitycount' => $activitycount,
+                            'activitylabel' => $activitylabel,
                             'categoryname' => util::clean_utf8((string)$categoryname),
                             'hasskills' => (bool)$hasskills,
                             'skillitems' => $skillitems,
-                            'popupcontent' => util::clean_utf8((string)$popupcontent),
+                            'popupcontent' => $popupcontent,
                             'teachers' => $teachersbycourse[$course->id] ?? [],
                         ];
                     } catch (\Throwable $courseerr) {
@@ -636,8 +704,10 @@ class external extends external_api {
                                 'imageurl' => $defaultcourseimg,
                                 'isfallback' => true,
                                 'enrolledcount' => 0,
+                                'enrolledlabel' => '',
                                 'lastupdated' => '',
                                 'activitycount' => 0,
+                                'activitylabel' => '',
                                 'categoryname' => '',
                                 'hasskills' => false,
                                 'skillitems' => [],
@@ -661,7 +731,13 @@ class external extends external_api {
                 }
             } else if ($params['type'] === 'program') {
                 if (!util::is_programs_available()) {
-                    return ['items' => []];
+                    return [
+                        'items' => [],
+                        'totalcount' => 0,
+                        'hasmore' => false,
+                        'page' => $page,
+                        'perpage' => $perpage,
+                    ];
                 }
 
                 $sql = "SELECT p.*, pa.id AS allocationid, pa.timecompleted, pa.itemscompleted
@@ -721,28 +797,39 @@ class external extends external_api {
                         $imageurl = $defaultcourseimg;
                     }
 
-                    $popupcontent = util::format_mlang_text($program->description, $context, \FORMAT_HTML);
+                    $formatteddesc = util::format_mlang_text(
+                        $program->description,
+                        $context,
+                        (int)($program->descriptionformat ?? \FORMAT_HTML)
+                    );
 
                     $items[] = [
                         'id' => (int)$program->id,
                         'name' => util::format_mlang_string($program->fullname, $context),
-                        'description' => util::format_mlang_text($program->description, $context, \FORMAT_HTML),
+                        'description' => $formatteddesc,
                         'imageurl' => $imageurl,
                         'itemscount' => (int)$program->itemscount,
                         'isallocated' => !empty($program->allocationid),
                         'allocationcompleted' => !empty($program->timecompleted),
-                        'popupcontent' => $popupcontent,
+                        'popupcontent' => $formatteddesc,
                         'hasskills' => false,
                         'skillitems' => [],
                     ];
                 }
             } else if ($params['type'] === 'teacher') {
                 if (!empty($CFG->forceloginforprofiles) && (!isloggedin() || isguestuser())) {
-                    return ['items' => []];
+                    return [
+                        'items' => [],
+                        'totalcount' => 0,
+                        'hasmore' => false,
+                        'page' => $page,
+                        'perpage' => $perpage,
+                    ];
                 }
 
+                $userfields = \core_user\fields::for_userpic()->including('description', 'descriptionformat')->get_sql('u', false, '', '', false)->selects;
                 $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
-                $sql = "SELECT u.*, $uctxselect
+                $sql = "SELECT $userfields, $uctxselect
                           FROM {user} u
                      LEFT JOIN {context} uctx ON uctx.instanceid = u.id AND uctx.contextlevel = :contextuser
                          WHERE u.deleted = 0
@@ -755,13 +842,30 @@ class external extends external_api {
                                 WHERE ra.userid = u.id
                                   AND r.archetype IN ('editingteacher', 'teacher')
                                   AND ctx.contextlevel = :contextcourse
-                           )
-                      ORDER BY u.firstname ASC, u.lastname ASC";
-
-                $users = $DB->get_records_sql($sql, [
+                           )";
+                $teachersqlparams = [
                     'contextuser' => CONTEXT_USER,
                     'contextcourse' => CONTEXT_COURSE,
-                ]);
+                ];
+
+                if (!empty($params['search'])) {
+                    $escapedsearch = '%' . $DB->sql_like_escape($params['search']) . '%';
+                    $fullnameexpr = $DB->sql_fullname('u.firstname', 'u.lastname');
+                    $sql .= " AND (" . $DB->sql_like('u.firstname', ':tsearch1', false, false)
+                        . " OR " . $DB->sql_like('u.lastname', ':tsearch2', false, false)
+                        . " OR " . $DB->sql_like($fullnameexpr, ':tsearch3', false, false) . ")";
+                    $teachersqlparams['tsearch1'] = $escapedsearch;
+                    $teachersqlparams['tsearch2'] = $escapedsearch;
+                    $teachersqlparams['tsearch3'] = $escapedsearch;
+                }
+
+                if ($params['sort'] === 'za') {
+                    $sql .= " ORDER BY u.firstname DESC, u.lastname DESC";
+                } else {
+                    $sql .= " ORDER BY u.firstname ASC, u.lastname ASC";
+                }
+
+                $users = $DB->get_records_sql($sql, $teachersqlparams);
 
                 foreach ($users as $user) {
                     if (!empty($user->ctxid)) {
@@ -774,7 +878,15 @@ class external extends external_api {
 
                     $desc = '';
                     if (!empty($user->description)) {
-                        $desc = util::format_mlang_text($user->description, $usercontext, $user->descriptionformat);
+                        $rewrittendesc = file_rewrite_pluginfile_urls(
+                            $user->description,
+                            'pluginfile.php',
+                            $usercontext->id,
+                            'user',
+                            'profile',
+                            null
+                        );
+                        $desc = util::format_mlang_text($rewrittendesc, $usercontext, (int)($user->descriptionformat ?? \FORMAT_HTML));
                     }
 
                     $items[] = [
@@ -797,7 +909,19 @@ class external extends external_api {
             }
             unset($it);
 
-            return ['items' => $items];
+            $totalcount = count($items);
+            if ($perpage > 0) {
+                $items = array_slice($items, $page * $perpage, $perpage);
+            }
+            $hasmore = ($perpage > 0) && (($page * $perpage + count($items)) < $totalcount);
+
+            return [
+                'items' => $items,
+                'totalcount' => $totalcount,
+                'hasmore' => $hasmore,
+                'page' => $page,
+                'perpage' => $perpage,
+            ];
         } finally {
             if ($oldforcelang !== null) {
                 if (empty($oldforcelang)) {
@@ -826,8 +950,10 @@ class external extends external_api {
                     'imageurl' => new external_value(\PARAM_RAW, 'Image URL'),
                     'isfallback' => new external_value(\PARAM_BOOL, 'Is fallback image', \VALUE_OPTIONAL),
                     'enrolledcount' => new external_value(\PARAM_INT, 'Number of enrolled students', \VALUE_OPTIONAL),
+                    'enrolledlabel' => new external_value(\PARAM_RAW, 'Formatted enrolled students label', \VALUE_OPTIONAL),
                     'lastupdated' => new external_value(\PARAM_RAW, 'Last updated date', \VALUE_OPTIONAL),
                     'activitycount' => new external_value(\PARAM_INT, 'Number of activities', \VALUE_OPTIONAL),
+                    'activitylabel' => new external_value(\PARAM_RAW, 'Formatted activities label', \VALUE_OPTIONAL),
                     'itemscount' => new external_value(\PARAM_INT, 'Number of program items', \VALUE_OPTIONAL),
                     'isallocated' => new external_value(\PARAM_BOOL, 'Whether the user is enrolled', \VALUE_OPTIONAL),
                     'allocationcompleted' => new external_value(\PARAM_BOOL, 'Whether the user has completed it', \VALUE_OPTIONAL),
@@ -852,6 +978,10 @@ class external extends external_api {
                     ),
                 ])
             ),
+            'totalcount' => new external_value(\PARAM_INT, 'Total matching items', \VALUE_OPTIONAL),
+            'hasmore' => new external_value(\PARAM_BOOL, 'Whether more items exist', \VALUE_OPTIONAL),
+            'page' => new external_value(\PARAM_INT, 'Current 0-indexed page', \VALUE_OPTIONAL),
+            'perpage' => new external_value(\PARAM_INT, 'Items per page', \VALUE_OPTIONAL),
         ]);
     }
 
@@ -897,21 +1027,9 @@ class external extends external_api {
             $subcategories = [];
             $parentinfo = null;
 
-            $allcats = $DB->get_records(
-                'course_categories',
-                ['visible' => 1],
-                'sortorder ASC',
-                'id, name, idnumber, description, parent, path'
-            );
-
-            $directcounts = $DB->get_records_sql_menu(
-                "SELECT cc.id, COUNT(c.id)
-                   FROM {course_categories} cc
-              LEFT JOIN {course} c ON c.category = cc.id AND c.id <> :siteid AND c.visible = 1
-                  WHERE cc.visible = 1
-               GROUP BY cc.id",
-                ['siteid' => SITEID]
-            );
+            $hierarchy = util::get_visible_category_hierarchy();
+            $allcats = $hierarchy['categories'];
+            $totalcounts = $hierarchy['totalcounts'];
 
             $targetcats = [];
             $parentcat = null;
@@ -920,42 +1038,27 @@ class external extends external_api {
                 $targetcats[$parentcat->id] = $parentcat;
             }
 
-            $childcats = [];
-            foreach ($allcats as $cat) {
-                if ((int)$cat->parent === (int)$params['categoryid']) {
-                    $childcats[] = $cat;
-                    $targetcats[$cat->id] = $cat;
-                }
+            $childcats = $hierarchy['children'][(int)$params['categoryid']] ?? [];
+            foreach ($childcats as $cat) {
+                $targetcats[$cat->id] = $cat;
             }
 
             $imageurls = util::get_category_image_urls($targetcats);
 
             if ($parentcat !== null) {
-                $parentcount = 0;
-                foreach ($allcats as $c) {
-                    if ($c->id == $parentcat->id || strpos($c->path, $parentcat->path . '/') === 0) {
-                        $parentcount += isset($directcounts[$c->id]) ? (int)$directcounts[$c->id] : 0;
-                    }
-                }
                 $parentinfo = [
                     'id' => (int)$parentcat->id,
                     'name' => util::format_mlang_string($parentcat->name, $context),
-                    'coursecount' => $parentcount,
+                    'coursecount' => $totalcounts[(int)$parentcat->id] ?? 0,
                     'imageurl' => $imageurls[(int)$parentcat->id] ?? '',
                 ];
             }
 
             foreach ($childcats as $cat) {
-                $count = 0;
-                foreach ($allcats as $child) {
-                    if ($child->id == $cat->id || strpos($child->path, $cat->path . '/') === 0) {
-                        $count += isset($directcounts[$child->id]) ? (int)$directcounts[$child->id] : 0;
-                    }
-                }
                 $subcategories[] = [
                     'id' => (int)$cat->id,
                     'name' => util::format_mlang_string($cat->name, $context),
-                    'coursecount' => $count,
+                    'coursecount' => $totalcounts[(int)$cat->id] ?? 0,
                     'imageurl' => $imageurls[(int)$cat->id] ?? '',
                 ];
             }

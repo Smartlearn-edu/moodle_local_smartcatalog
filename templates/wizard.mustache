@@ -53,7 +53,7 @@
                     <button class="btn sc-wizard-btn sc-wizard-btn-category shadow-sm" data-id="{{id}}" data-name="{{name}}" type="button">
                         {{#imageurl}}
                         <div class="sc-wizard-img-wrap">
-                            <img src="{{imageurl}}" alt="{{name}}" class="sc-wizard-cat-img">
+                            <img src="{{imageurl}}" alt="{{name}}" loading="lazy" decoding="async" class="sc-wizard-cat-img">
                         </div>
                         {{/imageurl}}
                         {{^imageurl}}
@@ -62,9 +62,13 @@
                         </div>
                         {{/imageurl}}
                         <h5 class="mb-0 sc-wizard-cat-name">{{name}}</h5>
+                        {{#coursecount}}
+                        <span class="sc-wizard-count-pill">{{#str}} courses_count, local_smartcatalog, {{coursecount}} {{/str}}</span>
+                        {{/coursecount}}
+                        <span class="sc-wizard-cta-cue">{{#str}} explore_category, local_smartcatalog {{/str}} <i class="fa fa-arrow-right ms-1" aria-hidden="true"></i></span>
                     </button>
                     <!-- Category Hover Tree Popover -->
-                    <div class="sc-hover-popup sc-cat-hover-popup rounded-3 shadow-lg" role="tooltip" aria-hidden="true">
+                    <div class="sc-hover-popup sc-cat-hover-popup rounded-3 shadow-lg">
                         <div class="sc-popup-header d-flex align-items-center justify-content-between mb-2">
                             <h6 class="sc-popup-title fw-bold mb-0 text-start text-truncate pe-2">
                                 <i class="fa fa-sitemap me-2 text-primary" aria-hidden="true"></i>{{name}}

@@ -89,4 +89,53 @@ final class util_test extends advanced_testcase {
         $this->assertCount(1, $tree['tree']['subcategories']);
         $this->assertSame((int)$c1->id, $tree['tree']['subcategories'][0]['courses'][0]['id']);
     }
+
+    /**
+     * Test get_visible_category_hierarchy prunes hidden intermediate parents and sums counts accurately.
+     */
+    public function test_get_visible_category_hierarchy_prunes_hidden_ancestors(): void {
+        $this->resetAfterTest();
+
+        $root = $this->getDataGenerator()->create_category(['name' => 'Root', 'visible' => 1]);
+        $visiblesub = $this->getDataGenerator()->create_category(['name' => 'Visible Sub', 'parent' => $root->id, 'visible' => 1]);
+        $hiddensub = $this->getDataGenerator()->create_category(['name' => 'Hidden Sub', 'parent' => $root->id, 'visible' => 0]);
+        $nestedunderhidden = $this->getDataGenerator()->create_category([
+            'name' => 'Nested Under Hidden',
+            'parent' => $hiddensub->id,
+            'visible' => 1,
+        ]);
+
+        $this->getDataGenerator()->create_course(['category' => $root->id, 'visible' => 1]);
+        $this->getDataGenerator()->create_course(['category' => $visiblesub->id, 'visible' => 1]);
+        $this->getDataGenerator()->create_course(['category' => $visiblesub->id, 'visible' => 0]);
+        $this->getDataGenerator()->create_course(['category' => $nestedunderhidden->id, 'visible' => 1]);
+
+        $hierarchy = util::get_visible_category_hierarchy();
+        $this->assertArrayHasKey((int)$root->id, $hierarchy['categories']);
+        $this->assertArrayHasKey((int)$visiblesub->id, $hierarchy['categories']);
+        $this->assertArrayNotHasKey((int)$hiddensub->id, $hierarchy['categories']);
+        $this->assertArrayNotHasKey((int)$nestedunderhidden->id, $hierarchy['categories']);
+
+        $this->assertSame(1, $hierarchy['directcounts'][(int)$root->id]);
+        $this->assertSame(1, $hierarchy['directcounts'][(int)$visiblesub->id]);
+        $this->assertSame(2, $hierarchy['totalcounts'][(int)$root->id]);
+        $this->assertSame(1, $hierarchy['totalcounts'][(int)$visiblesub->id]);
+        $this->assertSame(2, $hierarchy['allcoursescount']);
+    }
+
+    /**
+     * Test category_images static cache invalidates when plugin config changes.
+     */
+    public function test_get_category_image_urls_cache_invalidation(): void {
+        $this->resetAfterTest();
+
+        $cat = $this->getDataGenerator()->create_category(['name' => 'Cached Cat']);
+        set_config('category_images', $cat->id . "=https://example.com/first.png\n", 'local_smartcatalog');
+        $first = util::get_category_image_urls([$cat]);
+        $this->assertSame('https://example.com/first.png', $first[$cat->id]);
+
+        set_config('category_images', $cat->id . "=https://example.com/second.png\n", 'local_smartcatalog');
+        $second = util::get_category_image_urls([$cat]);
+        $this->assertSame('https://example.com/second.png', $second[$cat->id]);
+    }
 }

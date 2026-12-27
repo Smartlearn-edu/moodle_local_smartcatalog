@@ -30,8 +30,15 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
     Log
 ) {
 
+    var PER_PAGE = 12;
     var currentType = 'course';
     var isLoggedIn = false;
+    var currentPage = 0;
+    var loadedCount = 0;
+    var totalCount = 0;
+    var dataRequestSeq = 0;
+    var subcatRequestSeq = 0;
+    var sidebarCollapsedByUser = false;
     var strings = {
         subcategory: 'Subcategory',
         subsubcategory: 'Sub-subcategory',
@@ -43,7 +50,14 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
         try_adjusting: 'Try adjusting your filters.',
         error_loading_data: 'Error loading data from server.',
         filters: 'Filters',
-        show_filters: 'Show filters'
+        show_filters: 'Show filters',
+        showing_results: 'Showing {$a->shown} of {$a->total}',
+        results_count: '{$a} results',
+        load_more: 'Load more',
+        loading_more: 'Loading...',
+        clear_filters: 'Clear all filters',
+        active_filters: 'Active filters',
+        remove_filter: 'Remove filter: {$a}'
     };
 
     /**
@@ -81,7 +95,14 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
             'try_adjusting',
             'error_loading_data',
             'filters',
-            'show_filters'
+            'show_filters',
+            'showing_results',
+            'results_count',
+            'load_more',
+            'loading_more',
+            'clear_filters',
+            'active_filters',
+            'remove_filter'
         ];
         var requests = stringKeys.map(function(key) {
             return {key: key, component: 'local_smartcatalog'};
@@ -127,7 +148,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
      */
     function getDeepestCategoryId() {
         var deepest = 0;
-        $('.sc-category-level').each(function() {
+        $('.sc-category-level:not(.sc-removing)').each(function() {
             var $activeBtn = $(this).find('.sc-cat-btn.active');
             if ($activeBtn.length) {
                 var rawId = $activeBtn.data('id');
@@ -152,7 +173,10 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
     function removeDeeper(depth) {
         $('#sc-cascading-subcategories .sc-category-level').each(function() {
             if (parseInt($(this).data('depth'), 10) > depth) {
-                $(this).slideUp(200, function() {
+                var $row = $(this);
+                $row.addClass('sc-removing');
+                $row.find('.sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                $row.slideUp(200, function() {
                     $(this).remove();
                 });
             }
@@ -182,6 +206,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
             return $.Deferred().resolve().promise();
         }
 
+        var reqSeq = ++subcatRequestSeq;
         var request = {
             methodname: 'local_smartcatalog_get_subcategories',
             args: {
@@ -191,6 +216,9 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
         };
 
         return Ajax.call([request], true, isLoggedIn)[0].then(function(response) {
+            if (reqSeq !== subcatRequestSeq) {
+                return null;
+            }
             if (!response.categories || response.categories.length === 0) {
                 removeDeeper(depth - 1);
                 return null;
@@ -223,7 +251,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 ? '<span class="sc-cat-badge">' + parseInt(parentObj.coursecount, 10) + '</span>'
                 : '';
             var $allBtn = $(
-                '<button type="button" class="btn sc-cat-btn sc-cat-btn-sub active" ' +
+                '<button type="button" class="btn sc-cat-btn sc-cat-btn-sub active" aria-pressed="true" ' +
                 'data-id="' + parseInt(parentObj.id, 10) + '" data-depth="' + depth + '" ' +
                 'data-name="' + safeParentName + '" data-is-all="1">' +
                 '<span class="sc-cat-btn-name">' + allInLabel + '</span>' + allBadgeHtml + '</button>'
@@ -236,7 +264,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                     ? '<span class="sc-cat-badge">' + parseInt(cat.coursecount, 10) + '</span>'
                     : '';
                 var $catBtn = $(
-                    '<button type="button" class="btn sc-cat-btn sc-cat-btn-sub" ' +
+                    '<button type="button" class="btn sc-cat-btn sc-cat-btn-sub" aria-pressed="false" ' +
                     'data-id="' + parseInt(cat.id, 10) + '" data-depth="' + depth + '" ' +
                     'data-name="' + safeCatName + '">' +
                     '<span class="sc-cat-btn-name">' + safeCatName + '</span>' + catBadgeHtml + '</button>'
@@ -331,7 +359,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
         if (isFeatured) {
             pairs.push('featured:1');
         } else {
-            $('.sc-category-level').each(function() {
+            $('.sc-category-level:not(.sc-removing)').each(function() {
                 var depth = $(this).data('depth');
                 var $activeBtn = $(this).find('.sc-cat-btn.active');
                 if ($activeBtn.length) {
@@ -374,8 +402,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
             if ($level.length) {
                 var $btn = $level.find('.sc-cat-btn[data-id="' + catId + '"]:not([data-is-all="1"])');
                 if ($btn.length) {
-                    $level.find('.sc-cat-btn').removeClass('active');
-                    $btn.addClass('active');
+                    $level.find('.sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                    $btn.addClass('active').attr('aria-pressed', 'true');
                     var catName = $btn.data('name');
                     return loadSubcategories(catId, catName, depth + 1).then(function() {
                         return restoreCategoryPath(params, depth + 1);
@@ -387,36 +415,243 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
     }
 
     /**
+     * Create the floating filter toggle button if not present.
+     */
+    function ensureFloatingFilterToggle() {
+        if (!document.getElementById('sc-floating-filter-toggle')) {
+            var toggleBtn = document.createElement('button');
+            toggleBtn.id = 'sc-floating-filter-toggle';
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'sc-floating-filter-toggle';
+            toggleBtn.title = strings.show_filters;
+            toggleBtn.setAttribute('aria-label', strings.show_filters);
+            toggleBtn.innerHTML = '<i class="fa fa-filter" aria-hidden="true"></i>';
+            document.body.appendChild(toggleBtn);
+        }
+    }
+
+    /**
      * Apply UI visibility for the selected tab type.
      *
      * @param {string} type
      */
     function applyTabVisibility(type) {
+        var $sidebarCol = $('#sc-filter-sidebar-col');
+        var $resultsCol = $('#sc-results-col');
+
+        $('#sc-course-filters').show();
+        $('#sc-teacher-filters').hide();
+
         if (type === 'course') {
-            $('#sc-course-filters').fadeIn();
-            $('#sc-teacher-filters').hide();
-            $('.sc-custom-filters').closest('.col-md-3').fadeIn();
+            $('.sc-filter-item-teacher').show();
+            $('#sc-category-navigation').show();
+            $('#sc-extended-search-wrap').show();
+            $('#sc-hide-enrolled-wrap').show();
+
+            if ($sidebarCol.length) {
+                if (sidebarCollapsedByUser) {
+                    $sidebarCol.addClass('d-none');
+                    $resultsCol.removeClass('col-md-9').addClass('col-md-12');
+                    ensureFloatingFilterToggle();
+                } else {
+                    $sidebarCol.removeClass('d-none');
+                    $resultsCol.removeClass('col-md-12').addClass('col-md-9');
+                    $('#sc-floating-filter-toggle').remove();
+                }
+            }
         } else if (type === 'program') {
-            $('#sc-course-filters').fadeIn();
-            $('#sc-teacher-filters').hide();
-            $('.sc-custom-filters').closest('.col-md-3').hide();
+            $('.sc-filter-item-teacher').hide();
+            $('#sc-category-navigation').hide();
+            $('#sc-extended-search-wrap').hide();
+            $('#sc-hide-enrolled-wrap').show();
+            $sidebarCol.addClass('d-none');
+            $resultsCol.removeClass('col-md-9').addClass('col-md-12');
+            $('#sc-floating-filter-toggle').remove();
         } else {
-            $('#sc-course-filters').hide();
-            $('#sc-teacher-filters').fadeIn();
-            $('.sc-custom-filters').closest('.col-md-3').hide();
+            $('.sc-filter-item-teacher').hide();
+            $('#sc-category-navigation').hide();
+            $('#sc-extended-search-wrap').hide();
+            $('#sc-hide-enrolled-wrap').hide();
+            $sidebarCol.addClass('d-none');
+            $resultsCol.removeClass('col-md-9').addClass('col-md-12');
+            $('#sc-floating-filter-toggle').remove();
         }
     }
 
     /**
-     * Load course/program/teacher data for the current filter state.
+     * Render skeleton card placeholders while loading page 0.
      */
-    function loadData() {
-        updateUrlParams();
+    function renderSkeletons() {
+        var html = '';
+        for (var i = 0; i < 6; i++) {
+            html += '<div class="col-md-6 col-lg-4 mb-4 sc-skeleton-col">' +
+                '<div class="card h-100 sc-skeleton-card border-0 rounded-3 overflow-hidden">' +
+                '<div class="sc-skeleton-box sc-skeleton-img"></div>' +
+                '<div class="p-3">' +
+                '<div class="sc-skeleton-box sc-skeleton-title mb-2"></div>' +
+                '<div class="sc-skeleton-box sc-skeleton-title-sm mb-3"></div>' +
+                '<div class="sc-skeleton-box sc-skeleton-text mb-2"></div>' +
+                '<div class="sc-skeleton-box sc-skeleton-text mb-3"></div>' +
+                '<div class="sc-skeleton-box sc-skeleton-btn"></div>' +
+                '</div></div></div>';
+        }
+        $('#sc-results-container').html(html);
+    }
 
-        $('#sc-results-container').html(
-            '<div class="sc-loading text-center w-100 py-5">' +
-            '<i class="fa fa-spinner fa-spin fa-3x text-primary" aria-hidden="true"></i></div>'
-        );
+    /**
+     * Update the results count indicator.
+     *
+     * @param {number} shown
+     * @param {number} total
+     */
+    function updateResultsCount(shown, total) {
+        var text = '';
+        if (total === 0) {
+            text = (strings.results_count || '{$a} results').replace('{$a}', '0');
+        } else if (shown < total) {
+            text = (strings.showing_results || 'Showing {$a->shown} of {$a->total}')
+                .replace('{$a->shown}', shown)
+                .replace('{$a->total}', total);
+        } else {
+            text = (strings.results_count || '{$a} results').replace('{$a}', total);
+        }
+        $('#sc-results-count').text(text);
+    }
+
+    /**
+     * Render active filter chips and Clear All button.
+     */
+    function renderActiveFilters() {
+        var chips = [];
+        var searchVal = $('#sc-search-input').length ? $('#sc-search-input').val().trim() : '';
+        if (searchVal !== '') {
+            chips.push({
+                kind: 'search',
+                label: searchVal
+            });
+        }
+
+        if (currentType === 'course') {
+            if ($('#sc-extended-search').is(':checked')) {
+                chips.push({
+                    kind: 'extendedsearch',
+                    label: $('#sc-extended-search-wrap label').text().trim()
+                });
+            }
+            if ($('#sc-teacher-select').length && parseInt($('#sc-teacher-select').val(), 10) > 0) {
+                chips.push({
+                    kind: 'teacher',
+                    label: $('#sc-teacher-select option:selected').text().trim()
+                });
+            }
+
+            var $featBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="featured"]');
+            if ($featBtn.hasClass('active')) {
+                chips.push({
+                    kind: 'category',
+                    label: $featBtn.data('name') || 'Featured'
+                });
+            } else {
+                var deepestId = getDeepestCategoryId();
+                if (deepestId > 0) {
+                    var $deepBtn = $('.sc-category-level:not(.sc-removing) .sc-cat-btn.active[data-id="' + deepestId + '"]').last();
+                    if ($deepBtn.length) {
+                        chips.push({
+                            kind: 'category',
+                            label: $deepBtn.data('name')
+                        });
+                    }
+                }
+            }
+
+            $('.sc-cf-checkbox:checked').each(function() {
+                var field = $(this).data('field');
+                var val = $(this).val();
+                var labelText = $('label[for="' + $(this).attr('id') + '"]').text().trim() || val;
+                chips.push({
+                    kind: 'cf',
+                    field: field,
+                    value: val,
+                    label: labelText
+                });
+            });
+        }
+
+        if (currentType !== 'teacher' && $('#sc-hide-enrolled').length && $('#sc-hide-enrolled').is(':checked')) {
+            chips.push({
+                kind: 'hideenrolled',
+                label: $('#sc-hide-enrolled-wrap label').text().trim()
+            });
+        }
+
+        var $container = $('#sc-active-filters');
+        if (chips.length === 0) {
+            $container.addClass('d-none').empty();
+            return;
+        }
+
+        var html = '';
+        chips.forEach(function(chip) {
+            var removeAria = (strings.remove_filter || 'Remove filter: {$a}').replace('{$a}', chip.label);
+            html += '<button type="button" class="btn btn-sm sc-filter-chip" ' +
+                'data-kind="' + escapeHtml(chip.kind) + '" ' +
+                (chip.field ? 'data-field="' + escapeHtml(chip.field) + '" ' : '') +
+                (chip.value !== undefined ? 'data-value="' + escapeHtml(chip.value) + '" ' : '') +
+                'aria-label="' + escapeHtml(removeAria) + '">' +
+                '<span>' + escapeHtml(chip.label) + '</span>' +
+                '<i class="fa fa-times ms-1" aria-hidden="true"></i>' +
+                '</button>';
+        });
+        html += '<button type="button" id="sc-clear-filters-btn" class="btn btn-sm btn-link sc-clear-filters-btn p-0 ms-1">' +
+            escapeHtml(strings.clear_filters) + '</button>';
+
+        $container.removeClass('d-none').html(html);
+    }
+
+    /**
+     * Reset all active filters to default state and reload.
+     */
+    function resetAllFilters() {
+        $('#sc-search-input').val('');
+        $('#sc-extended-search').prop('checked', false);
+        $('#sc-hide-enrolled').prop('checked', false);
+        if ($('#sc-teacher-select').length) {
+            $('#sc-teacher-select').val('0');
+        }
+        if ($('#sc-sort-select').length) {
+            $('#sc-sort-select').val('newest');
+        }
+        $('.sc-cf-checkbox').prop('checked', false);
+
+        removeDeeper(0);
+        var $allBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="0"]');
+        var $firstBtn = $('.sc-category-level-0 .sc-cat-btn').first();
+        $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+        if ($allBtn.length) {
+            $allBtn.addClass('active').attr('aria-pressed', 'true');
+        } else if ($firstBtn.length) {
+            $firstBtn.addClass('active').attr('aria-pressed', 'true');
+        }
+        loadData(false);
+    }
+
+    /**
+     * Load course/program/teacher data for the current filter state.
+     *
+     * @param {boolean} [append=false] Whether to append the next page.
+     */
+    function loadData(append) {
+        append = Boolean(append);
+        if (!append) {
+            currentPage = 0;
+            loadedCount = 0;
+            updateUrlParams();
+            renderActiveFilters();
+            renderSkeletons();
+            $('#sc-pagination-container').empty();
+        }
+
+        var reqSeq = ++dataRequestSeq;
 
         var isFeatured = $('.sc-category-level-0 .sc-cat-btn[data-id="featured"]').hasClass('active') ? 1 : 0;
         var categoryId = isFeatured ? 0 : getDeepestCategoryId();
@@ -448,11 +683,17 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 customfields: JSON.stringify(customFields),
                 extendedsearch: extendedSearch,
                 featured: isFeatured,
-                lang: getCurrentLang()
+                lang: getCurrentLang(),
+                page: currentPage,
+                perpage: PER_PAGE
             }
         };
 
         Ajax.call([request], true, isLoggedIn)[0].done(function(response) {
+            if (reqSeq !== dataRequestSeq) {
+                return;
+            }
+
             var templateName = 'local_smartcatalog/course_card';
             if (currentType === 'program') {
                 templateName = 'local_smartcatalog/program_card';
@@ -460,7 +701,13 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 templateName = 'local_smartcatalog/teacher_card';
             }
 
-            if (response.items.length === 0) {
+            var items = (response && response.items) ? response.items : [];
+            totalCount = (response && response.totalcount !== undefined) ? parseInt(response.totalcount, 10) : items.length;
+            var hasMore = Boolean(response && response.hasmore);
+
+            if (!append && items.length === 0) {
+                updateResultsCount(0, 0);
+                $('#sc-pagination-container').empty();
                 $('#sc-results-container').html(
                     '<div class="col-12 text-center py-5">' +
                     '<div class="text-muted">' +
@@ -474,16 +721,39 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
 
             var templateData = {
                 config: Config,
-                items: response.items
+                items: items
             };
 
             Templates.render(templateName, templateData).done(function(html) {
-                $('#sc-results-container').hide().html(html).fadeIn(300);
+                if (reqSeq !== dataRequestSeq) {
+                    return;
+                }
+                if (append) {
+                    $('#sc-results-container').append(html);
+                } else {
+                    $('#sc-results-container').html(html);
+                }
+                loadedCount += items.length;
+                updateResultsCount(loadedCount, totalCount);
+
+                if (hasMore) {
+                    $('#sc-pagination-container').html(
+                        '<button type="button" id="sc-load-more-btn" ' +
+                        'class="btn btn-outline-primary rounded-pill px-4 sc-load-more-btn">' +
+                        escapeHtml(strings.load_more) + '</button>'
+                    );
+                } else {
+                    $('#sc-pagination-container').empty();
+                }
             }).fail(function(ex) {
                 Log.error('Error rendering catalog template', ex);
             });
         }).fail(function(ex) {
+            if (reqSeq !== dataRequestSeq) {
+                return;
+            }
             Log.error('Error loading catalog data', ex);
+            $('#sc-pagination-container').empty();
             $('#sc-results-container').html(
                 '<div class="alert alert-danger w-100 text-center">' +
                 '<i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ' +
@@ -499,13 +769,24 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
         isLoggedIn = Boolean($('#smartcatalog-app').data('loggedin'));
 
         loadStrings().then(function() {
+            // Default to the first available tab if the Course tab is disabled in settings.
+            if ($('.sc-tab-btn').length && !$('.sc-tab-btn[data-type="course"]').length) {
+                var $firstTab = $('.sc-tab-btn').first();
+                currentType = $firstTab.data('type');
+                $('.sc-tab-btn').removeClass('btn-primary active')
+                    .addClass('btn-outline-primary').attr('aria-selected', 'false');
+                $firstTab.removeClass('btn-outline-primary text-muted')
+                    .addClass('btn-primary active').attr('aria-selected', 'true');
+                applyTabVisibility(currentType);
+            }
+
             $('.sc-tab-btn').on('click', function() {
-                $('.sc-tab-btn').removeClass('btn-primary active').addClass('btn-outline-primary');
-                $(this).removeClass('btn-outline-primary text-muted').addClass('btn-primary active');
+                $('.sc-tab-btn').removeClass('btn-primary active').addClass('btn-outline-primary').attr('aria-selected', 'false');
+                $(this).removeClass('btn-outline-primary text-muted').addClass('btn-primary active').attr('aria-selected', 'true');
 
                 currentType = $(this).data('type');
                 applyTabVisibility(currentType);
-                loadData();
+                loadData(false);
             });
 
             $(document).on('click', '#sc-category-navigation .sc-cat-btn', function(e) {
@@ -523,8 +804,8 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                     return;
                 }
 
-                $level.find('.sc-cat-btn').removeClass('active');
-                $btn.addClass('active');
+                $level.find('.sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                $btn.addClass('active').attr('aria-pressed', 'true');
                 removeDeeper(depth);
 
                 if (depth === 0) {
@@ -536,24 +817,62 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 }
 
                 if (currentType === 'course') {
-                    loadData();
+                    loadData(false);
                 }
             });
 
             var searchDebounce;
-            $('#sc-search-input').on('keyup', function() {
+            $('#sc-search-input').on('input', function() {
                 clearTimeout(searchDebounce);
                 searchDebounce = setTimeout(function() {
-                    loadData();
-                }, 400);
+                    loadData(false);
+                }, 300);
             });
 
             $('#sc-teacher-select, #sc-sort-select, #sc-hide-enrolled, #sc-extended-search').on('change', function() {
-                loadData();
+                loadData(false);
             });
 
             $(document).on('change', '.sc-cf-checkbox', function() {
-                loadData();
+                loadData(false);
+            });
+
+            $(document).on('click', '#sc-load-more-btn', function() {
+                var $btn = $(this);
+                $btn.prop('disabled', true).text(strings.loading_more || 'Loading...');
+                currentPage += 1;
+                loadData(true);
+            });
+
+            $(document).on('click', '.sc-filter-chip', function() {
+                var kind = $(this).data('kind');
+                if (kind === 'search') {
+                    $('#sc-search-input').val('');
+                } else if (kind === 'extendedsearch') {
+                    $('#sc-extended-search').prop('checked', false);
+                } else if (kind === 'hideenrolled') {
+                    $('#sc-hide-enrolled').prop('checked', false);
+                } else if (kind === 'teacher') {
+                    $('#sc-teacher-select').val('0');
+                } else if (kind === 'cf') {
+                    var field = $(this).data('field');
+                    var val = String($(this).data('value'));
+                    $('.sc-cf-checkbox').filter(function() {
+                        return $(this).data('field') === field && String($(this).val()) === val;
+                    }).prop('checked', false);
+                } else if (kind === 'category') {
+                    removeDeeper(0);
+                    var $allBtn = $('.sc-category-level-0 .sc-cat-btn[data-id="0"]');
+                    $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                    if ($allBtn.length) {
+                        $allBtn.addClass('active').attr('aria-pressed', 'true');
+                    }
+                }
+                loadData(false);
+            });
+
+            $(document).on('click', '#sc-clear-filters-btn', function() {
+                resetAllFilters();
             });
 
             var params = parseUrlParams();
@@ -563,8 +882,10 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 var $targetTab = $('.sc-tab-btn[data-type="' + params.type + '"]');
                 if ($targetTab.length) {
                     currentType = params.type;
-                    $('.sc-tab-btn').removeClass('btn-primary active').addClass('btn-outline-primary text-muted');
-                    $targetTab.removeClass('btn-outline-primary text-muted').addClass('btn-primary active');
+                    $('.sc-tab-btn').removeClass('btn-primary active')
+                        .addClass('btn-outline-primary text-muted').attr('aria-selected', 'false');
+                    $targetTab.removeClass('btn-outline-primary text-muted')
+                        .addClass('btn-primary active').attr('aria-selected', 'true');
                     applyTabVisibility(currentType);
                 }
             }
@@ -602,26 +923,26 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
 
             if (params.featured === '1') {
                 if ($featBtn.length) {
-                    $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
-                    $featBtn.addClass('active');
+                    $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                    $featBtn.addClass('active').attr('aria-pressed', 'true');
                 }
             } else if (!params.category0) {
                 if (initialDisplay === 'featured') {
                     if ($featBtn.length) {
-                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
-                        $featBtn.addClass('active');
+                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                        $featBtn.addClass('active').attr('aria-pressed', 'true');
                     } else if ($allBtn.length) {
-                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
-                        $allBtn.addClass('active');
+                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                        $allBtn.addClass('active').attr('aria-pressed', 'true');
                     }
                 } else if ($allBtn.length) {
-                    $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
-                    $allBtn.addClass('active');
+                    $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                    $allBtn.addClass('active').attr('aria-pressed', 'true');
                 } else {
                     var $firstCat = $('.sc-category-level-0 .sc-cat-btn:not([data-id="featured"])').first();
                     if ($firstCat.length) {
-                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active');
-                        $firstCat.addClass('active');
+                        $('.sc-category-level-0 .sc-cat-btn').removeClass('active').attr('aria-pressed', 'false');
+                        $firstCat.addClass('active').attr('aria-pressed', 'true');
                         var firstId = parseInt($firstCat.data('id'), 10);
                         if (firstId > 0) {
                             loadSubcategories(firstId, $firstCat.data('name'), 1);
@@ -631,7 +952,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
             }
 
             restoreCategoryPath(params, 0).always(function() {
-                loadData();
+                loadData(false);
             });
 
             $(document).on('mouseenter', '.sc-course-card-wrapper', function() {
@@ -659,6 +980,7 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                 if (closeBtn) {
                     e.preventDefault();
                     e.stopPropagation();
+                    sidebarCollapsedByUser = true;
                     if (sidebarCol) {
                         sidebarCol.classList.add('d-none');
                     }
@@ -666,19 +988,11 @@ define(['jquery', 'core/ajax', 'core/templates', 'core/config', 'core/str', 'cor
                         resultsCol.classList.remove('col-md-9');
                         resultsCol.classList.add('col-md-12');
                     }
-                    if (!document.getElementById('sc-floating-filter-toggle')) {
-                        var toggleBtn = document.createElement('button');
-                        toggleBtn.id = 'sc-floating-filter-toggle';
-                        toggleBtn.type = 'button';
-                        toggleBtn.className = 'sc-floating-filter-toggle';
-                        toggleBtn.title = strings.show_filters;
-                        toggleBtn.setAttribute('aria-label', strings.show_filters);
-                        toggleBtn.innerHTML = '<i class="fa fa-filter" aria-hidden="true"></i>';
-                        document.body.appendChild(toggleBtn);
-                    }
+                    ensureFloatingFilterToggle();
                 } else if (floatBtn) {
                     e.preventDefault();
                     e.stopPropagation();
+                    sidebarCollapsedByUser = false;
                     if (sidebarCol) {
                         sidebarCol.classList.remove('d-none');
                     }
