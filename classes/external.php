@@ -418,7 +418,7 @@ class external extends external_api {
                         $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
                         $teacherparams = array_merge($ctxinparams, ['userctxlevel' => CONTEXT_USER]);
                         $teacherrecords = $DB->get_records_sql(
-                            "SELECT ra.id AS raid, ra.contextid, $userpicfields, $uctxselect
+                            "SELECT ra.id AS raid, ra.contextid AS coursecontextid, $userpicfields, $uctxselect
                                FROM {role_assignments} ra
                                JOIN {role} r ON r.id = ra.roleid
                                JOIN {user} u ON u.id = ra.userid
@@ -432,7 +432,7 @@ class external extends external_api {
                         );
                         $seenteachers = [];
                         foreach ($teacherrecords as $tr) {
-                            $cid = $coursecontextids[(int)$tr->contextid] ?? 0;
+                            $cid = $coursecontextids[(int)$tr->coursecontextid] ?? 0;
                             if ($cid <= 0) {
                                 continue;
                             }
