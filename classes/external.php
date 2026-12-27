@@ -1035,9 +1035,9 @@ class external extends external_api {
                     ];
                 }
 
-                $userfields = \core_user\fields::for_userpic()->including('description', 'descriptionformat')->get_sql('u', false, '', '', false)->selects;
+                $userfields = \core_user\fields::for_userpic()->get_sql('u', false, '', '', false)->selects;
                 $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
-                $sql = "SELECT $userfields, $uctxselect
+                $sql = "SELECT $userfields, u.description, u.descriptionformat, $uctxselect
                           FROM {user} u
                      LEFT JOIN {context} uctx ON uctx.instanceid = u.id AND uctx.contextlevel = :contextuser
                          WHERE u.deleted = 0
