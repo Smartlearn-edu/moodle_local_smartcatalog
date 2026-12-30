@@ -327,4 +327,88 @@ final class external_test extends externallib_advanced_testcase {
         $this->assertFalse($byid[(int)$freecourse->id]['hasenrolicons']);
         $this->assertEmpty($byid[(int)$freecourse->id]['enrolicons']);
     }
+
+    /**
+     * Test that teacher queries exclude unenrolled, suspended, expired, future, and disabled-enrol teachers.
+     */
+    public function test_get_items_excludes_unenrolled_and_inactive_teachers(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+
+        $CFG->forceloginforprofiles = 0;
+
+        $cat = $this->getDataGenerator()->create_category(['visible' => 1]);
+        $course = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+        $disabledcourse = $this->getDataGenerator()->create_course(['category' => $cat->id, 'visible' => 1]);
+        $coursecontext = \context_course::instance($course->id);
+        $teacherrole = $DB->get_record('role', ['shortname' => 'editingteacher'], '*', MUST_EXIST);
+
+        $activeteacher = $this->getDataGenerator()->create_user(['firstname' => 'Active', 'lastname' => 'Teacher']);
+        $orphanteacher = $this->getDataGenerator()->create_user(['firstname' => 'Orphan', 'lastname' => 'Teacher']);
+        $suspendedteacher = $this->getDataGenerator()->create_user(['firstname' => 'Suspended', 'lastname' => 'Teacher']);
+        $expiredteacher = $this->getDataGenerator()->create_user(['firstname' => 'Expired', 'lastname' => 'Teacher']);
+        $futureteacher = $this->getDataGenerator()->create_user(['firstname' => 'Future', 'lastname' => 'Teacher']);
+        $disabledteacher = $this->getDataGenerator()->create_user(['firstname' => 'Disabled', 'lastname' => 'Teacher']);
+
+        $this->getDataGenerator()->enrol_user($activeteacher->id, $course->id, 'editingteacher');
+        role_assign($teacherrole->id, $orphanteacher->id, $coursecontext->id);
+        $this->getDataGenerator()->enrol_user(
+            $suspendedteacher->id,
+            $course->id,
+            'editingteacher',
+            'manual',
+            0,
+            0,
+            ENROL_USER_SUSPENDED
+        );
+        $this->getDataGenerator()->enrol_user(
+            $expiredteacher->id,
+            $course->id,
+            'editingteacher',
+            'manual',
+            time() - 7200,
+            time() - 3600,
+            ENROL_USER_ACTIVE
+        );
+        $this->getDataGenerator()->enrol_user(
+            $futureteacher->id,
+            $course->id,
+            'editingteacher',
+            'manual',
+            time() + 3600,
+            0,
+            ENROL_USER_ACTIVE
+        );
+        $this->getDataGenerator()->enrol_user($disabledteacher->id, $disabledcourse->id, 'editingteacher');
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_DISABLED, ['courseid' => $disabledcourse->id]);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        // Course cards should only include the actively enrolled teacher.
+        $coursesres = external::get_items('course', 0);
+        $coursesres = external_api::clean_returnvalue(external::get_items_returns(), $coursesres);
+        $byid = [];
+        foreach ($coursesres['items'] as $item) {
+            $byid[(int)$item['id']] = $item;
+        }
+        $this->assertSame([(int)$activeteacher->id], array_column($byid[(int)$course->id]['teachers'], 'id'));
+        $this->assertEmpty($byid[(int)$disabledcourse->id]['teachers']);
+
+        // Course filtering by teacherid should only match the actively enrolled teacher.
+        $activefilter = external::get_items('course', 0, '', $activeteacher->id);
+        $activefilter = external_api::clean_returnvalue(external::get_items_returns(), $activefilter);
+        $this->assertSame([(int)$course->id], array_column($activefilter['items'], 'id'));
+
+        foreach ([$orphanteacher, $suspendedteacher, $expiredteacher, $futureteacher, $disabledteacher] as $inactiveteacher) {
+            $filtered = external::get_items('course', 0, '', $inactiveteacher->id);
+            $filtered = external_api::clean_returnvalue(external::get_items_returns(), $filtered);
+            $this->assertEmpty($filtered['items']);
+        }
+
+        // Teacher directory should only include the actively enrolled teacher.
+        $teachersres = external::get_items('teacher', 0);
+        $teachersres = external_api::clean_returnvalue(external::get_items_returns(), $teachersres);
+        $this->assertSame([(int)$activeteacher->id], array_column($teachersres['items'], 'id'));
+    }
 }

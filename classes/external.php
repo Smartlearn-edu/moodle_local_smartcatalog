@@ -248,6 +248,7 @@ class external extends external_api {
                 }
 
                 if (!empty($params['teacherid'])) {
+                    $now = time();
                     $sql .= " AND c.id IN (
                         SELECT tctx.instanceid
                           FROM {role_assignments} ra
@@ -256,9 +257,24 @@ class external extends external_api {
                          WHERE ra.userid = :filterteacherid
                            AND tctx.contextlevel = :teacherctxlevel
                            AND r.archetype IN ('editingteacher', 'teacher')
+                           AND EXISTS (
+                               SELECT 1
+                                 FROM {user_enrolments} tue
+                                 JOIN {enrol} te ON te.id = tue.enrolid
+                                WHERE tue.userid = ra.userid
+                                  AND te.courseid = tctx.instanceid
+                                  AND tue.status = :tuestatus
+                                  AND te.status = :tenrolstatus
+                                  AND tue.timestart <= :tnow1
+                                  AND (tue.timeend = 0 OR tue.timeend > :tnow2)
+                           )
                     )";
                     $sqlparams['filterteacherid'] = $params['teacherid'];
                     $sqlparams['teacherctxlevel'] = CONTEXT_COURSE;
+                    $sqlparams['tuestatus'] = ENROL_USER_ACTIVE;
+                    $sqlparams['tenrolstatus'] = ENROL_INSTANCE_ENABLED;
+                    $sqlparams['tnow1'] = $now;
+                    $sqlparams['tnow2'] = $now;
                 }
 
                 if (!empty($params['hideenrolled']) && isloggedin() && !isguestuser()) {
@@ -417,10 +433,18 @@ class external extends external_api {
                     if (empty($CFG->forceloginforprofiles) || (isloggedin() && !isguestuser())) {
                         $userpicfields = \core_user\fields::for_userpic()->get_sql('u', false, '', '', false)->selects;
                         $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
-                        $teacherparams = array_merge($ctxinparams, ['userctxlevel' => CONTEXT_USER]);
+                        $now = time();
+                        $teacherparams = array_merge($ctxinparams, [
+                            'userctxlevel' => CONTEXT_USER,
+                            'tuestatus' => ENROL_USER_ACTIVE,
+                            'tenrolstatus' => ENROL_INSTANCE_ENABLED,
+                            'tnow1' => $now,
+                            'tnow2' => $now,
+                        ]);
                         $teacherrecords = $DB->get_records_sql(
                             "SELECT ra.id AS raid, ra.contextid AS coursecontextid, $userpicfields, $uctxselect
                                FROM {role_assignments} ra
+                               JOIN {context} cctx ON cctx.id = ra.contextid
                                JOIN {role} r ON r.id = ra.roleid
                                JOIN {user} u ON u.id = ra.userid
                           LEFT JOIN {context} uctx ON uctx.instanceid = u.id AND uctx.contextlevel = :userctxlevel
@@ -428,6 +452,17 @@ class external extends external_api {
                                 AND r.archetype IN ('editingteacher', 'teacher')
                                 AND u.deleted = 0
                                 AND u.suspended = 0
+                                AND EXISTS (
+                                    SELECT 1
+                                      FROM {user_enrolments} ue
+                                      JOIN {enrol} e ON e.id = ue.enrolid
+                                     WHERE ue.userid = ra.userid
+                                       AND e.courseid = cctx.instanceid
+                                       AND ue.status = :tuestatus
+                                       AND e.status = :tenrolstatus
+                                       AND ue.timestart <= :tnow1
+                                       AND (ue.timeend = 0 OR ue.timeend > :tnow2)
+                                )
                            ORDER BY ra.contextid ASC, r.sortorder ASC, u.lastname ASC, u.firstname ASC",
                             $teacherparams
                         );
@@ -1038,6 +1073,7 @@ class external extends external_api {
 
                 $userfields = \core_user\fields::for_userpic()->get_sql('u', false, '', '', false)->selects;
                 $uctxselect = \context_helper::get_preload_record_columns_sql('uctx');
+                $now = time();
                 $sql = "SELECT $userfields, u.description, u.descriptionformat, $uctxselect
                           FROM {user} u
                      LEFT JOIN {context} uctx ON uctx.instanceid = u.id AND uctx.contextlevel = :contextuser
@@ -1048,13 +1084,22 @@ class external extends external_api {
                                  FROM {role_assignments} ra
                                  JOIN {role} r ON r.id = ra.roleid
                                  JOIN {context} ctx ON ctx.id = ra.contextid
+                                 JOIN {enrol} e ON e.courseid = ctx.instanceid AND e.status = :tenrolstatus
+                                 JOIN {user_enrolments} ue ON ue.enrolid = e.id AND ue.userid = ra.userid
                                 WHERE ra.userid = u.id
                                   AND r.archetype IN ('editingteacher', 'teacher')
                                   AND ctx.contextlevel = :contextcourse
+                                  AND ue.status = :tuestatus
+                                  AND ue.timestart <= :tnow1
+                                  AND (ue.timeend = 0 OR ue.timeend > :tnow2)
                            )";
                 $teachersqlparams = [
                     'contextuser' => CONTEXT_USER,
                     'contextcourse' => CONTEXT_COURSE,
+                    'tenrolstatus' => ENROL_INSTANCE_ENABLED,
+                    'tuestatus' => ENROL_USER_ACTIVE,
+                    'tnow1' => $now,
+                    'tnow2' => $now,
                 ];
 
                 if (!empty($params['search'])) {

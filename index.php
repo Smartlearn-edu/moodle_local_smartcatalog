@@ -77,18 +77,30 @@ $showcourseenabled = $showcourse === false ? true : (bool)$showcourse;
 // Fetch teachers for the teacher dropdown filter only when visible and permitted.
 $teachers = [];
 if ($showteacherenabled) {
+    $now = time();
     $teachersql = "SELECT DISTINCT u.id, u.firstname, u.lastname,
                           u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
                      FROM {user} u
                      JOIN {role_assignments} ra ON ra.userid = u.id
                      JOIN {role} r ON r.id = ra.roleid
                      JOIN {context} ctx ON ctx.id = ra.contextid
+                     JOIN {enrol} e ON e.courseid = ctx.instanceid AND e.status = :tenrolstatus
+                     JOIN {user_enrolments} ue ON ue.enrolid = e.id AND ue.userid = u.id
                     WHERE r.archetype IN ('editingteacher', 'teacher')
                       AND ctx.contextlevel = :contextcourse
+                      AND ue.status = :tuestatus
+                      AND ue.timestart <= :tnow1
+                      AND (ue.timeend = 0 OR ue.timeend > :tnow2)
                       AND u.deleted = 0
                       AND u.suspended = 0
                  ORDER BY u.firstname ASC, u.lastname ASC";
-    $teacherrecords = $DB->get_records_sql($teachersql, ['contextcourse' => CONTEXT_COURSE]);
+    $teacherrecords = $DB->get_records_sql($teachersql, [
+        'contextcourse' => CONTEXT_COURSE,
+        'tenrolstatus' => ENROL_INSTANCE_ENABLED,
+        'tuestatus' => ENROL_USER_ACTIVE,
+        'tnow1' => $now,
+        'tnow2' => $now,
+    ]);
     foreach ($teacherrecords as $t) {
         $teachers[] = ['id' => (int)$t->id, 'name' => fullname($t)];
     }
